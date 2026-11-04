@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gameplay Desk Mockup</title>
+<style>
+  /* Mockup only (review/gameplay-ui branch). One fixed 1600x900 scene, scaled
+     as a whole to fit the window, the way most desk games handle screen size. */
+  :root { --ink: #ecebf4; --ink-soft: #a9a7bb; --panel-edge: #34344a; --eosin: #e46f9c; --accent: #9b8cff;
+    --hand: "Bradley Hand", "Noteworthy", "Marker Felt", "Segoe Print", cursive;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #141420; color: var(--ink); font-family: var(--sans); overflow: hidden; }
+  .fit { position: fixed; inset: 0; display: grid; place-items: center; }
+  .scene { position: relative; width: 1600px; height: 900px; transform-origin: center; flex: none; }
+
+  /* Header: unchanged from the game. */
+  .head { position: absolute; left: 24px; right: 24px; top: 0; height: 58px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--panel-edge); }
+  .head h1 { font: 600 1.3rem var(--serif); margin: 0; }
+  .head small { display: block; color: var(--ink-soft); font-size: .8rem; }
+  .head .sp { flex: 1; }
+  .chip { padding: 7px 14px; border-radius: 9px; border: 1px solid var(--panel-edge); font-size: .85rem; }
+  .chip.p { background: var(--accent); color: #17142c; border-color: transparent; font-weight: 600; }
+  .pips i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-left: 6px; }
+
+  /* Wall: painted plaster, one continuous surface the equipment hangs on. */
+  .wall { position: absolute; left: 24px; right: 24px; top: 72px; height: 268px; border-radius: 14px 14px 0 0;
+    background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,.06), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 4px), linear-gradient(180deg, #3a3d4f, #2c2e3c);
+    box-shadow: inset 0 -10px 18px rgba(0,0,0,.35); }
+  .tape { position: absolute; font: 700 13px var(--hand); color: #3b3424; background: #e9dfbf; padding: 3px 10px 2px; transform: rotate(-2deg);
+    box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+
+  /* 1. Microscope view: a round eyepiece field, hung straight above the stage. */
+  .eyepiece { position: absolute; left: 70px; top: 88px; width: 236px; height: 236px; border-radius: 50%;
+    background: #0b0b10; box-shadow: 0 0 0 10px #1c1d26, 0 0 0 12px #4a4c5e, 0 10px 24px rgba(0,0,0,.6); overflow: hidden; }
+  .eyepiece img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); }
+  .eyepiece::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle, transparent 58%, rgba(0,0,0,.55) 74%, #000 79%); }
+  .eyepiece-label { left: 132px; top: 78px; z-index: 3; }
+
+  /* 2. Lightbox and film rail are one wall unit: films hang from the rail, the box sits at its left end. */
+  .rail { position: absolute; left: 520px; right: 60px; top: 102px; height: 8px; border-radius: 6px;
+    background: linear-gradient(180deg, #c9ccd8, #6b6e80); box-shadow: 0 3px 4px rgba(0,0,0,.45); z-index: 2; }
+  .lightbox { position: absolute; left: 520px; top: 112px; width: 250px; height: 210px; border-radius: 6px;
+    border: 9px solid #1f2029; background: radial-gradient(ellipse at 50% 40%, #fbfcff, #d6dcef 70%, #aeb6cf);
+    box-shadow: 0 0 34px rgba(210,222,255,.35), 0 8px 14px rgba(0,0,0,.5); }
+  .lightbox .film { left: 54px; top: -8px; }
+  .lightbox-label { left: 588px; top: 300px; }
+  .film { position: absolute; width: 124px; height: 180px; z-index: 3; }
+  .film img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
+  .film::before { content: ""; position: absolute; left: 50%; top: -8px; width: 26px; height: 14px; margin-left: -13px;
+    background: linear-gradient(180deg, #d9dbe4, #8d90a1); border-radius: 3px; box-shadow: 0 2px 2px rgba(0,0,0,.4); }
+  .lit img { filter: brightness(1.9) contrast(1.15) drop-shadow(0 0 10px rgba(255,255,255,.4)); opacity: .9; }
+
+  /* 3. The desk: the wood is back and it is the largest surface on screen. */
+  .desk { position: absolute; left: 24px; right: 24px; top: 340px; height: 330px;
+    background: url(../../assets/textures/desk.webp) center / cover; border-radius: 0 0 6px 6px;
+    box-shadow: inset 0 14px 18px -10px rgba(0,0,0,.6), inset 0 -16px 0 rgba(60,30,10,.35), 0 18px 30px rgba(0,0,0,.45); }
+  .desk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 35%, rgba(255,235,200,.18), transparent 65%); border-radius: inherit; }
+
+  /* Microscope body on the desk, under the eyepiece view. */
+  .scope { position: absolute; left: 94px; top: 356px; width: 190px; height: 168px; }
+  .scope .arm { position: absolute; left: 118px; top: -6px; width: 34px; height: 150px; border-radius: 16px 16px 6px 6px;
+    background: linear-gradient(90deg, #2b2d38, #4b4e60 45%, #24252e); box-shadow: 4px 6px 10px rgba(0,0,0,.5); }
+  .scope .stage { position: absolute; left: 0; top: 40px; width: 176px; height: 104px; border-radius: 10px;
+    background: linear-gradient(160deg, #3b3e4d, #20212a); box-shadow: inset 0 2px 4px rgba(255,255,255,.12), 0 8px 14px rgba(0,0,0,.55); }
+  .scope .stage::after { content: ""; position: absolute; left: 62px; top: 26px; width: 52px; height: 52px; border-radius: 50%;
+    background: radial-gradient(circle at 45% 40%, #fff7e0, #e9c97a 55%, #a07a2c); box-shadow: 0 0 18px rgba(255,220,140,.6); }
+  .scope .slide-on { position: absolute; left: 10px; top: 72px; width: 156px; z-index: 2; transform: rotate(-1deg); }
+  .scope-label { left: 128px; top: 532px; }
+  .beam { position: absolute; left: 186px; top: 330px; width: 2px; height: 28px; background: linear-gradient(#ffe6a6, transparent); opacity: .6; }
+
+  /* 4. Slide box: slides wait in a box beside the microscope, not loose in a row. */
+  .slidebox { position: absolute; left: 318px; top: 372px; width: 186px; height: 176px; border-radius: 8px;
+    background: linear-gradient(180deg, #5a3a22, #3c2614); box-shadow: inset 0 0 0 6px #6d4a2e, inset 0 8px 12px rgba(0,0,0,.5), 0 6px 10px rgba(0,0,0,.45); }
+  .slidebox img { position: absolute; left: 15px; width: 156px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); }
+  .slidebox-label { left: 352px; top: 556px; }
+
+  /* Clues on the desk. */
+  .pc { position: absolute; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+  .photo { width: 116px; height: 116px; padding: 7px 7px 20px; background: #fbfaf5; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .note { width: 108px; height: 108px; background: url(../../assets/textures/sticky.webp) center / cover; display: grid; place-items: center;
+    font: 600 14px/1.15 var(--hand); color: #2b2a26; text-align: center; padding: 10px; box-sizing: border-box; }
+
+  /* 5. Trays: one row of four slots each, shorter, wooden sorting trays. */
+  .trays { position: absolute; left: 24px; right: 24px; top: 690px; height: 196px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .tray { position: relative; border-radius: 10px; padding: 26px 12px 12px;
+    background: linear-gradient(180deg, #4a3020, #352015); box-shadow: inset 0 0 0 5px #6a4630, inset 0 10px 16px rgba(0,0,0,.55), 0 6px 12px rgba(0,0,0,.4); }
+  .tray .tape { left: 14px; top: -8px; }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 112px; }
+  .slots i { border-radius: 6px; background: rgba(0,0,0,.28); box-shadow: inset 0 2px 5px rgba(0,0,0,.5); }
+  .lock { position: absolute; left: 12px; right: 12px; bottom: 8px; text-align: center; font: 600 12px var(--sans); color: #e9dfbf; opacity: .8; letter-spacing: .08em; }
+
+  /* Numbered notes for the review (toggle). */
+  .pin { position: absolute; z-index: 20; width: 26px; height: 26px; border-radius: 50%; background: var(--eosin); color: #fff;
+    font: 700 14px/26px var(--sans); text-align: center; box-shadow: 0 0 0 3px rgba(228,111,156,.35); }
+  .pins-off .pin { display: none; }
+  .toggle { position: fixed; right: 16px; bottom: 16px; z-index: 30; font: 600 13px var(--sans); padding: 8px 12px; border-radius: 8px;
+    border: 1px solid var(--panel-edge); background: #20202e; color: var(--ink); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="fit"><div class="scene" id="scene">
+  <div class="head"><div><h1>Trick or Toxin</h1><small>2026-10-30</small></div><div class="sp"></div>
+    <span class="chip p">Hints</span><span class="chip">Guesses left <span class="pips"><i></i><i></i><i></i><i></i></span></span><span class="chip">Shuffle</span><span class="chip">Restart</span></div>
+
+  <div class="wall"></div>
+  <div class="eyepiece"><img src="../../puzzles/trick-or-toxin-2026-10-30/spherocytes-scope.webp" alt=""></div>
+  <span class="tape eyepiece-label">Microscope view</span>
+  <div class="beam"></div>
+
+  <div class="rail"></div>
+  <div class="lightbox"><div class="film lit"><img src="../../assets/textures/film.webp" alt=""></div></div>
+  <span class="tape lightbox-label">Light box</span>
+  <div class="film" style="left:830px;top:104px"><img src="../../assets/textures/film.webp" alt=""></div>
+  <div class="film" style="left:990px;top:104px"><img src="../../assets/textures/film.webp" alt=""></div>
+
+  <div class="desk"></div>
+  <div class="scope"><div class="stage"></div><div class="arm"></div>
+    <img class="slide-on" src="../../assets/textures/slide.webp" alt=""></div>
+  <span class="tape scope-label">Stage</span>
+  <div class="slidebox">
+    <img src="../../assets/textures/slide.webp" style="top:20px" alt="">
+    <img src="../../assets/textures/slide.webp" style="top:70px" alt="">
+    <img src="../../assets/textures/slide.webp" style="top:120px" alt=""></div>
+  <span class="tape slidebox-label">Slides</span>
+
+  <div class="pc photo" style="left:560px;top:372px;transform:rotate(-4deg)"><img src="../../puzzles/trick-or-toxin-2026-10-30/cherry-red-macula-info.webp" alt=""></div>
+  <div class="pc note" style="left:712px;top:398px;transform:rotate(3deg)">WASp mutation</div>
+  <div class="pc photo" style="left:850px;top:366px;transform:rotate(2deg)"><img src="../../puzzles/trick-or-toxin-2026-10-30/miosis-info.webp" alt=""></div>
+  <div class="pc note" style="left:1000px;top:470px;transform:rotate(-3deg)">DNAse</div>
+  <div class="pc photo" style="left:1130px;top:380px;transform:rotate(-2deg)"><img src="../../puzzles/trick-or-toxin-2026-10-30/petechiae-info.webp" alt=""></div>
+  <div class="pc note" style="left:1290px;top:396px;transform:rotate(4deg)">Paresthesias</div>
+  <div class="pc photo" style="left:1420px;top:470px;transform:rotate(3deg)"><img src="../../puzzles/trick-or-toxin-2026-10-30/hepatosplenomegaly-info.webp" alt=""></div>
+  <div class="pc note" style="left:600px;top:530px;transform:rotate(-2deg)">Autosomal recessive</div>
+  <div class="pc photo" style="left:760px;top:540px;transform:rotate(-5deg)"><img src="../../puzzles/trick-or-toxin-2026-10-30/a-b-info.webp" alt=""></div>
+  <div class="pc photo" style="left:1210px;top:536px;transform:rotate(4deg)"><img src="../../puzzles/trick-or-toxin-2026-10-30/bacterial-endospore-info.webp" alt=""></div>
+
+  <div class="trays">
+    <div class="tray"><span class="tape">Tray A</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+    <div class="tray"><span class="tape">Tray B</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+    <div class="tray"><span class="tape">Tray C</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+    <div class="tray"><span class="tape">Tray D</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+  </div>
+
+  <span class="pin" style="left:296px;top:96px">1</span>
+  <span class="pin" style="left:776px;top:116px">2</span>
+  <span class="pin" style="left:1500px;top:360px">3</span>
+  <span class="pin" style="left:496px;top:366px">4</span>
+  <span class="pin" style="left:112px;top:676px">5</span>
+</div></div>
+<button class="toggle" id="toggle" type="button">Hide notes</button>
+<script>
+  var scene = document.getElementById('scene');
+  function fit() { var k = Math.min(innerWidth / 1600, innerHeight / 900); scene.style.transform = 'scale(' + k + ')'; }
+  addEventListener('resize', fit); fit();
+  document.getElementById('toggle').onclick = function () {
+    var off = document.body.classList.toggle('pins-off'); this.textContent = off ? 'Show notes' : 'Hide notes';
+  };
+</script>
+</body>
+</html>
