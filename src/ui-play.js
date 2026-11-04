@@ -13,7 +13,7 @@ import {
 import {
   state, els, trayEls, trayHeaderEls, slotEls, lockBtnEls,
   hashString, mulberry32, clamp, itemById, hasMachine, NEVER_RECT,
-  fallbackColor, downloadJson, persistGame, scatterSpot,
+  fallbackColor, downloadJson, persistGame, scatterSpots,
 } from './state.js';
 
 import { playSound, pieceSound, audio, uiAudioCtx, glassClink } from './audio.js';
@@ -2152,10 +2152,10 @@ export function onTraysClick(ev) {
 export function onShuffle() {
   var game = state.game;
   if (!game || game.phase !== 'playing') return;
-  game.puzzle.items.forEach(function (item) {
-    var loc = pieceLocation(item.id);
-    if (loc.kind !== 'desk') return;
-    state.desk.pos[item.id] = scatterSpot(Math.random);
+  var onDesk = game.puzzle.items.filter(function (item) { return pieceLocation(item.id).kind === 'desk'; });
+  var spots = scatterSpots(onDesk.length, Math.random);
+  onDesk.forEach(function (item, i) {
+    state.desk.pos[item.id] = spots[i];
     state.desk.rot[item.id] = item.zone === 'tubes' ? 0 : -15 + 30 * Math.random();
   });
   playSound('shuffle');

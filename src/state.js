@@ -331,17 +331,41 @@ export function scatterSpot(rng) {
   return spot;
 }
 
+/* n spread-out spots: one per cell of a jittered grid across the scatter
+   band, cells shuffled, so pieces cover the whole table instead of bunching
+   wherever the random numbers happen to cluster. Skips the stage corner. */
+export function scatterSpots(n, rng) {
+  var sc = state.layout.scatter;
+  var cols = Math.max(1, Math.ceil(Math.sqrt(n * 2.6))), rows = Math.max(1, Math.ceil(n / cols) + 1);
+  var cw = 0.84 / cols, ch = (sc.hi - sc.lo) / rows, cells = [];
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      var cx = 0.08 + cw * (c + 0.5), cy = sc.lo + ch * (r + 0.5);
+      if (cx < 0.22 && cy < 0.6) continue; // the microscope stage corner
+      cells.push({ fx: cx, fy: cy });
+    }
+  }
+  for (var i = cells.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t = cells[i]; cells[i] = cells[j]; cells[j] = t; }
+  var out = [];
+  for (var k = 0; k < n; k++) {
+    var cell = cells[k];
+    out.push(cell ? { fx: cell.fx + (rng() - 0.5) * cw * 0.7, fy: cell.fy + (rng() - 0.5) * ch * 0.7 } : scatterSpot(rng));
+  }
+  return out;
+}
+
 export function freshDeskState(puzzle) {
   var rng = mulberry32(hashString(puzzle.id));
   var desk = { pos: {}, rot: {}, z: {}, zTop: 0, scope: null, labels: {}, hintsUsed: 0,
                hints: { labels: false, seeds: false, category: false, revealedGroupId: null, pinned: {} } };
   var filmIndex = 0;
+  var spots = scatterSpots(puzzle.items.filter(function (i) { return i.zone !== 'tubes'; }).length, rng), spot = 0;
   puzzle.items.forEach(function (item) {
     if (item.zone === 'tubes') {
       // The light box is at the rail's left end: films start from the right.
       desk.pos[item.id] = { fx: 0.88 - (filmIndex++ * 0.16), fy: 0.5 };
     } else {
-      desk.pos[item.id] = scatterSpot(rng);
+      desk.pos[item.id] = spots[spot++];
     }
     desk.rot[item.id] = item.zone === 'tubes' ? 0 : -15 + 30 * rng();
     desk.z[item.id] = ++desk.zTop;
