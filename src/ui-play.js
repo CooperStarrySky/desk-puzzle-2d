@@ -816,6 +816,7 @@ function scopeTone() {
    lifted off the stage the picture is out of focus, and it sharpens once the
    slide sits flat. scopePreview is a slide hovering over the stage. */
 var scopePreview = null;
+var scopeShift = null; // where the hovering slide's specimen sits over the light, as a fraction of the view
 function scopeBlur(px, ms) {
   var c = els.scopeCanvas;
   if (!c) return;
@@ -826,16 +827,33 @@ function scopeBlur(px, ms) {
 function scopeHover(id) {
   if (scopePreview === id) return;
   scopePreview = id;
+  if (!id) scopeShift = null;
   renderScopeView();
-  scopeBlur(id ? 8 : 0, id ? 160 : 260);
+  scopeBlur(id ? 6 : 0, id ? 0 : 260); // out of focus from the first frame
+}
+/* While a slide is dragged near the stage, the monitor shows only the part of
+   the specimen that is over the light: half over the opening, half the
+   picture, with plain lamp light where the glass isn't. */
+function scopeTrack(d) {
+  var glass = els.scopeStage && els.scopeStage.querySelector('.scope-stage-glass');
+  if (!glass || !hasMachine('scope')) return;
+  var g = glass.getBoundingClientRect(), r = d.el.getBoundingClientRect();
+  var specW = r.width * 0.75; // the clear glass, left of the frosted label
+  var dx = (r.left + r.width * 0.395 - (g.left + g.width / 2)) / specW;
+  var dy = (r.top + r.height / 2 - (g.top + g.height / 2)) / r.height;
+  if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) { scopeHover(null); return; }
+  scopeShift = { x: dx, y: dy };
+  if (scopePreview !== d.id) { scopePreview = d.id; scopeBlur(6, 0); }
+  renderScopeView();
 }
 /* After a drop or a keyboard dock: bring the docked slide into focus. */
 function scopeSettle() {
   var focus = !!scopePreview || !els.scopeCanvas || !els.scopeCanvas.style.filter;
   scopePreview = null;
+  scopeShift = null;
   renderScopeView();
   if (state.desk && state.desk.scope) {
-    if (!els.scopeCanvas.style.filter) scopeBlur(8, 0);
+    if (!els.scopeCanvas.style.filter) scopeBlur(6, 0);
     requestAnimationFrame(function () { requestAnimationFrame(function () { scopeBlur(0, 520); }); });
   } else scopeBlur(0, focus ? 260 : 0);
 }
@@ -864,16 +882,16 @@ export function renderScopeView() {
   var slideId = scopePreview || (state.desk && state.desk.scope);
   var titleEl = document.getElementById('scope-slide-title');
   if (titleEl) titleEl.textContent = slideId ? 'Slide ' + (state.slideLetters[slideId] || '') : '';
-  if (!slideId) {
-    // empty stage: the lamp is on, so the monitor shows plain bright light
+  // the lamp is on: an empty stage (or bare glass) shows plain bright light
+  var drawLamp = function () {
     var lamp = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
     lamp.addColorStop(0, '#fffdf7');
     lamp.addColorStop(0.6, '#f1ece0');
     lamp.addColorStop(1, '#cbc4b4');
     ctx.fillStyle = lamp;
     ctx.fillRect(0, 0, cw, ch);
-    return;
-  }
+  };
+  if (!slideId) { drawLamp(); return; }
 
   var item = itemById(slideId);
   var src = scopeSource(item);
@@ -893,7 +911,9 @@ export function renderScopeView() {
   var sx = (sw - vw) / 2;
   var sy = (sh - vh) / 2;
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(src, sx, sy, vw, vh, 0, 0, cw, ch);
+  var shift = slideId === scopePreview && scopeShift;
+  if (shift) drawLamp();
+  ctx.drawImage(src, sx, sy, vw, vh, shift ? shift.x * cw : 0, shift ? shift.y * ch : 0, cw, ch);
 
   // soft vignette so it reads as an eyepiece feed
   var vg = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.42, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
@@ -1612,7 +1632,7 @@ export function onPointerDown(ev) {
   // Pickup side effects AFTER the drag session exists, so the engine's
   // change → syncAll pass skips this piece instead of repositioning it.
   if (wasStaged) state.game.unstage(id);
-  if (wasDocked) { state.desk.scope = null; scopePreview = id; renderScopeView(); scopeBlur(8, 160); }
+  if (wasDocked) { state.desk.scope = null; scopePreview = id; renderScopeView(); scopeBlur(6, 120); }
 
 }
 
@@ -1668,7 +1688,7 @@ export function updateDropHot(x, y) {
   if (d.hotEl && d.hotEl !== hot) d.hotEl.classList.remove('drop-hot');
   if (hot && d.hotEl !== hot) hot.classList.add('drop-hot');
   d.hotEl = hot;
-  if (itemById(d.id).zone === 'rack') scopeHover(c.kind === 'scope' ? d.id : null);
+  if (itemById(d.id).zone === 'rack') scopeTrack(d);
 }
 
 export function onPointerUp(ev) {
@@ -1978,7 +1998,7 @@ export function viewOnMachine(id, item) {
   if (item.zone === 'rack') {
     if (state.game.isStaged(id)) state.game.unstage(id);
     state.desk.scope = id; // replaces any current slide (it returns to its desk spot)
-    scopeBlur(8, 0);
+    scopeBlur(6, 0);
     requestAnimationFrame(function () { requestAnimationFrame(function () { scopeBlur(0, 520); }); });
     playSound('dock-glass');
     announce('On the microscope: ' + revealText(item));
