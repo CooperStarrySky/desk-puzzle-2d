@@ -718,7 +718,11 @@ export function hintsLeft() {
 }
 
 export function syncMachines() {
-  if (hasMachine('scope')) renderScopeView();
+  if (hasMachine('scope')) {
+    renderScopeView();
+    clearTimeout(scopeLate); // again once pieces finish gliding into place
+    scopeLate = setTimeout(renderScopeView, 420);
+  }
   // Printer counter chips removed (v15: printer is retired from hint duties).
   if (els.printerCount) els.printerCount.innerHTML = '';
 }
@@ -812,50 +816,212 @@ function scopeTone() {
   };
 }
 
-/* Focus feel: the monitor stays lit. While a slide is being set down or
-   lifted off the stage the picture is out of focus, and it sharpens once the
-   slide sits flat. scopePreview is a slide hovering over the stage. */
-var scopePreview = null;
-var scopeShift = null; // where the hovering slide's specimen sits over the light, as a fraction of the view
-function scopeBlur(px, ms) {
-  var c = els.scopeCanvas;
-  if (!c) return;
-  c.style.transition = ms ? 'filter ' + ms + 'ms cubic-bezier(.2,.7,.2,1), transform ' + ms + 'ms cubic-bezier(.2,.7,.2,1)' : 'none';
-  c.style.filter = px ? 'blur(' + px + 'px)' : '';
-  c.style.transform = px ? 'scale(1.06)' : ''; // hides the blurred edge
-}
+/* Focus feel: the monitor stays lit. A slide that is moving over the light
+   is out of focus; once it lies flat on the stage it comes into focus.
+   Glass stacks like real glass: a slide hovering over one already on the
+   stage shows as a blurred layer on top of the sharp one, and when it is
+   dropped the old picture fades out while the new one focuses in.
+   Blur is drawn on the canvas (downscale, then smooth upscale), so one layer
+   can be blurred and the other sharp, in every browser. */
+var scopePreview = null;  // a slide hovering over the light (or being lifted off it)
+var scopeShift = null;    // where its specimen sits over the light, as a fraction of the view
+var scopeUnder = null;    // the slide that was on the stage while another hovered
+var scopeAnim = null;     // { id, old, t0 }: a slide focusing in after landing
+var scopeBlocked = false, scopeLate = 0, scopeScratch = null;
+var SCOPE_FOCUS_MS = 700;
+
 function scopeHover(id) {
   if (scopePreview === id) return;
   scopePreview = id;
-  if (!id) scopeShift = null;
+  if (!id) { scopeShift = null; scopeUnder = null; }
   renderScopeView();
-  scopeBlur(id ? 6 : 0, id ? 0 : 260); // out of focus from the first frame
 }
 /* While a slide is dragged near the stage, the monitor shows only the part of
    the specimen that is over the light: half over the opening, half the
    picture, with plain lamp light where the glass isn't. */
-function scopeTrack(d) {
+/* The monitor shows the stage's light circle, magnified, 1:1 for everything
+   over it: slides, pieces covering the light and the player's cursor all map
+   through this one field (the circle's width, cropped to the monitor's
+   shape). Nothing outside the circle reaches the monitor. */
+function scopeField() {
   var glass = els.scopeStage && els.scopeStage.querySelector('.scope-stage-glass');
-  if (!glass || !hasMachine('scope')) return;
-  var g = glass.getBoundingClientRect(), r = d.el.getBoundingClientRect();
-  var specW = r.width * 0.75; // the clear glass, left of the frosted label
-  var dx = (r.left + r.width * 0.395 - (g.left + g.width / 2)) / specW;
-  var dy = (r.top + r.height / 2 - (g.top + g.height / 2)) / r.height;
-  if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) { scopeHover(null); return; }
-  scopeShift = { x: dx, y: dy };
-  if (scopePreview !== d.id) { scopePreview = d.id; scopeBlur(6, 0); }
+  if (!glass || !els.scopeDisplayWrap) return null;
+  var g = glass.getBoundingClientRect();
+  var mw = els.scopeDisplayWrap.clientWidth, mh = els.scopeDisplayWrap.clientHeight;
+  if (!g.width || !mw || !mh) return null;
+  var w = g.width, h = g.width * mh / mw;
+  return { left: g.left + g.width / 2 - w / 2, top: g.top + g.height / 2 - h / 2, w: w, h: h };
+}
+/* Where a slide's specimen sits in the field, as a fraction of the view (0 = centered). */
+function slideOffset(el) {
+  var F = scopeField();
+  if (!F || !el) return null;
+  var r = el.getBoundingClientRect();
+  if (!r.width) return null;
+  return { x: (r.left + r.width * 0.395 - (F.left + F.w / 2)) / F.w, y: (r.top + r.height / 2 - (F.top + F.h / 2)) / F.h };
+}
+function scopeTrack(d) {
+  if (!hasMachine('scope')) return;
+  var off = slideOffset(d.el);
+  if (!off) return;
+  if (Math.abs(off.x) >= 1 || Math.abs(off.y) >= 1) { scopeHover(null); return; }
+  scopeShift = off;
+  scopePreview = d.id;
+  scopeUnder = state.desk.scope && state.desk.scope !== d.id ? state.desk.scope : null;
   renderScopeView();
 }
-/* After a drop or a keyboard dock: bring the docked slide into focus. */
-function scopeSettle() {
-  var focus = !!scopePreview || !els.scopeCanvas || !els.scopeCanvas.style.filter;
-  scopePreview = null;
-  scopeShift = null;
+/* Start the focus-in for a slide that just landed (old = the one it replaced). */
+function scopeFocusIn(id, old) {
+  scopeAnim = { id: id, old: old && old !== id ? old : null, t0: performance.now() };
+  // the replaced slide glides off across the desk; the monitor follows its real
+  // position every frame, so the picture leaves at the same direction and speed
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) scopeAnim.t0 -= SCOPE_FOCUS_MS / 2;
   renderScopeView();
-  if (state.desk && state.desk.scope) {
-    if (!els.scopeCanvas.style.filter) scopeBlur(6, 0);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { scopeBlur(0, 520); }); });
-  } else scopeBlur(0, focus ? 260 : 0);
+}
+/* After a slide drag ends: focus in what landed, or settle back. */
+function scopeSettle(id) {
+  var under = scopeUnder, was = scopePreview;
+  scopePreview = null; scopeShift = null; scopeUnder = null;
+  if (state.desk && state.desk.scope === id && was === id) scopeFocusIn(id, under);
+  else renderScopeView();
+}
+
+/* One specimen layer: drawn through a small scratch canvas so blur (0..1)
+   is a cheap downscale + smooth upscale, multiplied onto the light below. */
+function drawSpecimen(ctx, cw, ch, dpr, id, shift, blur, alpha) {
+  var src = scopeSource(itemById(id));
+  if (!src || alpha <= 0) return !!src;
+  var sw = src.width, sh = src.height;
+  var cover = Math.max(cw / sw, ch / sh);
+  var vw = cw / cover, vh = ch / cover;
+  var f = 1 / (1 + blur * 14);
+  var w = Math.max(2, Math.round(cw * dpr * f)), h = Math.max(2, Math.round(ch * dpr * f));
+  var off = scopeScratch || (scopeScratch = document.createElement('canvas'));
+  off.width = w; off.height = h;
+  var o = off.getContext('2d');
+  o.fillStyle = '#fff'; // white under the glass edge: multiplies to plain light
+  o.fillRect(0, 0, w, h);
+  o.imageSmoothingEnabled = true;
+  o.imageSmoothingQuality = 'high';
+  o.drawImage(src, (sw - vw) / 2, (sh - vh) / 2, vw, vh, shift ? shift.x * w : 0, shift ? shift.y * h : 0, w, h);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off, 0, 0, w, h, 0, 0, cw, ch);
+  ctx.restore();
+  return true;
+}
+
+/* Anything opaque lying over the stage's light (a photo, a note, paper) blocks
+   it, so its shadow shows on the monitor where it covers the opening. Films
+   are see-through, so they only dim it; glass slides let the light through. */
+function drawScopeBlockers(ctx, cw, ch) {
+  scopeBlocked = false;
+  var g = scopeField();
+  if (!g || !state.game || !state.desk) return;
+  var kx = cw / g.w, ky = ch / g.h;
+  state.game.puzzle.items.forEach(function (item) {
+    if (item.zone === 'rack') return;
+    var el = state.pieceEls[item.id];
+    if (!el || el.style.visibility === 'hidden') return;
+    var r = el.getBoundingClientRect();
+    var ix = r.width * 0.06, iy = r.height * 0.06; // the box is a bit bigger than a tilted piece
+    var L = r.left + ix, R = r.right - ix, T = r.top + iy, B = r.bottom - iy;
+    if (R <= g.left || L >= g.left + g.w || B <= g.top || T >= g.top + g.h) return;
+    scopeBlocked = true;
+    var x = (L - g.left) * kx, y = (T - g.top) * ky, w = (R - L) * kx, h = (B - T) * ky;
+    var soft = Math.round(Math.min(cw, ch) * 0.05);
+    var ink = item.zone === 'tubes' ? 'rgba(10, 10, 12, 0.8)' : '#080706';
+    ctx.save();
+    // a soft penumbra just outside the edge, then the covered part solid:
+    // nothing of the slide shows through an opaque piece
+    ctx.filter = 'blur(' + soft + 'px)';
+    ctx.fillStyle = item.zone === 'tubes' ? ink : 'rgba(8, 7, 6, 0.85)';
+    ctx.fillRect(x - soft, y - soft, w + soft * 2, h + soft * 2);
+    ctx.filter = 'none';
+    ctx.fillStyle = ink;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  });
+  // the player's own cursor casts a shadow too: the open hand while hovering
+  // something it can pick up, the fist while holding something
+  if (scopeHand && scopeHand.shape) drawHandShadow(ctx, cw, ch, g, kx, ky);
+}
+function drawHandShadow(ctx, cw, ch, g, kx, ky) {
+  var W = 22;             // the cursor's real size on screen (the system hand is ~22px)
+  var ox = (scopeHand.x - g.left) * kx, oy = (scopeHand.y - g.top) * ky;
+  var u = W * kx;         // one hand-width on the monitor
+  if (ox + u < 0 || ox - u > cw || oy + u < 0 || oy - u > ch) return;
+  var dpr = window.devicePixelRatio || 1, f = 0.15 / dpr; // small scratch canvas = soft edge, outline still readable
+  var w = Math.max(8, Math.round(cw * dpr * f)), h = Math.max(8, Math.round(ch * dpr * f));
+  var off = document.createElement('canvas');
+  off.width = w; off.height = h;
+  var o = off.getContext('2d');
+  o.scale(w / cw, h / ch);
+  o.translate(ox, oy); // the cursor's hotspot is the middle of the hand
+  o.scale(u, u);
+  o.fillStyle = o.strokeStyle = '#000';
+  o.lineCap = 'round';
+  var bar = function (x1, y1, x2, y2, t) { o.lineWidth = t; o.beginPath(); o.moveTo(x1, y1); o.lineTo(x2, y2); o.stroke(); };
+  var blob = function (x, y, rx, ry) { o.beginPath(); o.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); o.fill(); };
+  if (scopeHand.shape === 'fist') {
+    blob(0, 0.14, 0.38, 0.32);                               // closed hand
+    [-0.27, -0.09, 0.09, 0.27].forEach(function (x) { blob(x, -0.16, 0.11, 0.12); }); // curled fingers
+    blob(-0.36, 0.08, 0.12, 0.16);                           // thumb tucked at the side
+  } else {
+    blob(0.02, 0.24, 0.33, 0.3);                             // palm
+    bar(-0.23, 0.05, -0.25, -0.42, 0.15);                    // fingers spread up
+    bar(-0.06, 0.0, -0.06, -0.52, 0.15);
+    bar(0.11, 0.0, 0.13, -0.48, 0.15);
+    bar(0.26, 0.08, 0.31, -0.32, 0.14);
+    bar(-0.26, 0.32, -0.52, 0.02, 0.15);                     // thumb out to the side
+  }
+  ctx.save();
+  ctx.globalAlpha = scopeHand.shape === 'fist' ? 0.82 : 0.62;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off, 0, 0, w, h, 0, 0, cw, ch);
+  ctx.restore();
+  scopeBlocked = true;
+}
+/* Track the pointer near the stage so the hand's shadow follows it; redraw
+   at most once a frame, and once more after it leaves to clear the shadow. */
+var scopeHand = null, scopeHandQueued = false;
+function onScopePointer(ev) {
+  if (!els.scopeStage || !els.screenPlay || els.screenPlay.hidden || !hasMachine('scope')) return;
+  var g = scopeField();
+  if (!g) return;
+  var near = ev.type !== 'pointerleave' && ev.clientX > g.left - 14 && ev.clientX < g.left + g.w + 14 &&
+    ev.clientY > g.top - 14 && ev.clientY < g.top + g.h + 14; // only a hand over the light shades it
+  // which cursor the player sees: the fist while holding, the open hand over something to pick up
+  var shape = null;
+  if (near) {
+    if (state.drag && ev.type !== 'pointerup') shape = 'fist';
+    else {
+      var t = ev.target && ev.target.nodeType === 1 ? ev.target : null;
+      var cur = t ? getComputedStyle(t).cursor : '';
+      shape = cur === 'grabbing' ? 'fist' : cur === 'grab' ? 'hand' : null;
+    }
+  }
+  var next = shape ? { x: ev.clientX, y: ev.clientY, shape: shape } : null;
+  if (!next && !scopeHand) return;
+  if (next && scopeHand && next.x === scopeHand.x && next.y === scopeHand.y && next.shape === scopeHand.shape) return;
+  scopeHand = next;
+  if (scopeHandQueued) return;
+  scopeHandQueued = true;
+  requestAnimationFrame(function () { scopeHandQueued = false; renderScopeView(); });
+}
+['pointermove', 'pointerdown', 'pointerup'].forEach(function (t) { document.addEventListener(t, onScopePointer, { passive: true }); });
+document.documentElement.addEventListener('pointerleave', onScopePointer, { passive: true });
+/* Is this element over the stage's light (or was something there last draw)? */
+function nearScopeLight(el) {
+  if (scopeBlocked) return true;
+  var g = scopeField();
+  if (!g || !el) return false;
+  var r = el.getBoundingClientRect();
+  return !(r.right <= g.left || r.left >= g.left + g.w || r.bottom <= g.top || r.top >= g.top + g.h);
 }
 
 export function renderScopeView() {
@@ -879,41 +1045,51 @@ export function renderScopeView() {
   ctx.fillStyle = bed;
   ctx.fillRect(0, 0, cw, ch);
 
-  var slideId = scopePreview || (state.desk && state.desk.scope);
+  var docked = state.desk && state.desk.scope;
   var titleEl = document.getElementById('scope-slide-title');
-  if (titleEl) titleEl.textContent = slideId ? 'Slide ' + (state.slideLetters[slideId] || '') : '';
-  // the lamp is on: an empty stage (or bare glass) shows plain bright light
-  var drawLamp = function () {
-    var lamp = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
-    lamp.addColorStop(0, '#fffdf7');
-    lamp.addColorStop(0.6, '#f1ece0');
-    lamp.addColorStop(1, '#cbc4b4');
-    ctx.fillStyle = lamp;
-    ctx.fillRect(0, 0, cw, ch);
-  };
-  if (!slideId) { drawLamp(); return; }
+  if (titleEl) titleEl.textContent = docked ? 'Slide ' + (state.slideLetters[docked] || '') : '';
 
-  var item = itemById(slideId);
-  var src = scopeSource(item);
-  if (!src) {
+  // the lamp is on: an empty stage (or bare glass) shows plain bright light
+  var lamp = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+  lamp.addColorStop(0, '#fffdf7');
+  lamp.addColorStop(0.6, '#f1ece0');
+  lamp.addColorStop(1, '#cbc4b4');
+  ctx.fillStyle = lamp;
+  ctx.fillRect(0, 0, cw, ch);
+
+  var ready = true;
+  if (scopeAnim && scopeAnim.id !== docked) scopeAnim = null; // superseded
+  if (scopeAnim) {
+    var t = Math.min(1, (performance.now() - scopeAnim.t0) / SCOPE_FOCUS_MS);
+    var e = t * t * (3 - 2 * t); // ease in and out, so the blur visibly lingers
+    var moving = false;
+    if (scopeAnim.old) {
+      var oo = slideOffset(state.pieceEls[scopeAnim.old]);
+      if (oo && Math.abs(oo.x) < 1 && Math.abs(oo.y) < 1) {
+        drawSpecimen(ctx, cw, ch, dpr, scopeAnim.old, oo, 1, 1); // moving glass: out of focus
+        moving = !scopeAnim.last || Math.abs(oo.x - scopeAnim.last.x) + Math.abs(oo.y - scopeAnim.last.y) > 0.001;
+        scopeAnim.last = oo;
+      }
+    }
+    ready = drawSpecimen(ctx, cw, ch, dpr, scopeAnim.id, null, 1 - e, 1);
+    if ((t < 1 || moving) && performance.now() - scopeAnim.t0 < 2000) requestAnimationFrame(renderScopeView);
+    else scopeAnim = null;
+  } else if (docked && docked !== scopePreview) {
+    // a second glass on top throws the one below a little out of focus
+    ready = drawSpecimen(ctx, cw, ch, dpr, docked, null, scopePreview ? 0.2 : 0, 1);
+  }
+  if (scopePreview && !scopeAnim) {
+    // the moving slide: out of focus, only where it is over the light
+    ready = drawSpecimen(ctx, cw, ch, dpr, scopePreview, scopeShift, 1, 1) && ready;
+  }
+  if (!ready) {
     // image still loading: soft shimmer ring
     ctx.beginPath();
     ctx.arc(cw / 2, ch / 2, Math.min(cw, ch) * 0.3, 0, Math.PI * 2);
     ctx.strokeStyle = tone.busy;
     ctx.lineWidth = 4;
     ctx.stroke();
-    return;
   }
-
-  var sw = src.width, sh = src.height;
-  var cover = Math.max(cw / sw, ch / sh);
-  var vw = cw / cover, vh = ch / cover;
-  var sx = (sw - vw) / 2;
-  var sy = (sh - vh) / 2;
-  ctx.imageSmoothingEnabled = true;
-  var shift = slideId === scopePreview && scopeShift;
-  if (shift) drawLamp();
-  ctx.drawImage(src, sx, sy, vw, vh, shift ? shift.x * cw : 0, shift ? shift.y * ch : 0, cw, ch);
 
   // soft vignette so it reads as an eyepiece feed
   var vg = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.42, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
@@ -921,6 +1097,7 @@ export function renderScopeView() {
   vg.addColorStop(1, 'rgba(20, 22, 36, 0.35)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, cw, ch);
+  drawScopeBlockers(ctx, cw, ch);
 }
 
 /* ── Film lighting ────────────────────────────────────────────────── */
@@ -1632,7 +1809,7 @@ export function onPointerDown(ev) {
   // Pickup side effects AFTER the drag session exists, so the engine's
   // change → syncAll pass skips this piece instead of repositioning it.
   if (wasStaged) state.game.unstage(id);
-  if (wasDocked) { state.desk.scope = null; scopePreview = id; renderScopeView(); scopeBlur(6, 120); }
+  if (wasDocked) { state.desk.scope = null; scopePreview = id; scopeShift = { x: 0, y: 0 }; scopeUnder = null; renderScopeView(); }
 
 }
 
@@ -1689,6 +1866,7 @@ export function updateDropHot(x, y) {
   if (hot && d.hotEl !== hot) hot.classList.add('drop-hot');
   d.hotEl = hot;
   if (itemById(d.id).zone === 'rack') scopeTrack(d);
+  else if (hasMachine('scope') && nearScopeLight(d.el)) renderScopeView();
 }
 
 export function onPointerUp(ev) {
@@ -1701,7 +1879,7 @@ export function onPointerUp(ev) {
   state.drag = null;
   applyDrop(d, p.x, p.y);
   syncAll();
-  if (itemById(d.id).zone === 'rack') scopeSettle();
+  if (itemById(d.id).zone === 'rack') scopeSettle(d.id);
   persistGame();
 }
 
@@ -1715,7 +1893,7 @@ export function onPointerCancel(ev) {
   if (d.isFilm) settleOnWall(d.id, null, d.wallRect);
   else settleOnDesk(d.id, null, null, d.rects.desk);
   syncAll();
-  if (itemById(d.id).zone === 'rack') scopeSettle();
+  if (itemById(d.id).zone === 'rack') scopeSettle(d.id);
   persistGame();
 }
 
@@ -1997,9 +2175,9 @@ export function viewOnMachine(id, item) {
   if (item.zone === 'tubes' && !hasMachine('lightbox')) { announce('This puzzle has no light box.'); return; }
   if (item.zone === 'rack') {
     if (state.game.isStaged(id)) state.game.unstage(id);
+    var was = state.desk.scope;
     state.desk.scope = id; // replaces any current slide (it returns to its desk spot)
-    scopeBlur(6, 0);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { scopeBlur(0, 520); }); });
+    scopeFocusIn(id, was);
     playSound('dock-glass');
     announce('On the microscope: ' + revealText(item));
   } else if (item.zone === 'tubes') {

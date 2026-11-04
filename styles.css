@@ -881,7 +881,7 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
 .scope-stage-glass {
   position: absolute;
   top: 50%; left: 50%;
-  width: 26px; height: 26px;
+  width: 48px; height: 48px; /* the light; the monitor shows exactly this circle */
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle at 45% 40%, #fff9e6, #f0d488 55%, #a98232);
