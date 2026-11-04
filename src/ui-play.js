@@ -720,8 +720,18 @@ export function hintsLeft() {
 export function syncMachines() {
   if (hasMachine('scope')) {
     renderScopeView();
-    clearTimeout(scopeLate); // again once pieces finish gliding into place
-    scopeLate = setTimeout(renderScopeView, 420);
+    // keep redrawing while a slide on the stage is still gliding into place
+    clearTimeout(scopeLate);
+    var last = null, tries = 0, calm = 0;
+    var follow = function () {
+      var el = state.desk && state.desk.scope && state.pieceEls[state.desk.scope];
+      var r = el ? el.getBoundingClientRect() : null, key = r ? Math.round(r.left * 4) + ',' + Math.round(r.top * 4) : '';
+      renderScopeView();
+      calm = key === last ? calm + 1 : 0; // still for a few checks in a row = settled
+      last = key;
+      if (calm < 4 && ++tries < 25) scopeLate = setTimeout(follow, 90);
+    };
+    scopeLate = setTimeout(follow, 90);
   }
   // Printer counter chips removed (v15: printer is retired from hint duties).
   if (els.printerCount) els.printerCount.innerHTML = '';
@@ -845,7 +855,9 @@ function scopeField() {
   var g = glass.getBoundingClientRect();
   var mw = els.scopeDisplayWrap.clientWidth, mh = els.scopeDisplayWrap.clientHeight;
   if (!g.width || !mw || !mh) return null;
-  var w = g.width, h = g.width * mh / mw;
+  // the view is the middle of the circle, small enough to sit inside a
+  // docked slide's glass, so a slide on the stage fills the monitor edge to edge
+  var w = g.width * 0.78, h = w * mh / mw;
   return { left: g.left + g.width / 2 - w / 2, top: g.top + g.height / 2 - h / 2, w: w, h: h };
 }
 /* Is any of this element over the light? Returns its rect, or null. */
@@ -889,7 +901,7 @@ function drawSlideLayer(ctx, cw, ch, dpr, id, el, blur, alpha) {
   var F = scopeField();
   if (!F || !el || alpha <= 0) return true;
   var src = scopeSource(itemById(id));
-  var glassEl = el.querySelector('.slide-glass') || el, frost = el.querySelector('.piece-frost');
+  var glassEl = el.querySelector('.slide-glass') || el;
   var R = glassEl.getBoundingClientRect();
   if (!R.width) return true;
   var k = cw / F.w;
@@ -908,7 +920,7 @@ function drawSlideLayer(ctx, cw, ch, dpr, id, el, blur, alpha) {
   o.fillRect(gx, gy, gw, gh);
   if (src) {
     var sw = src.width, sh = src.height, cover = Math.max(cw / sw, ch / sh), vw = cw / cover, vh = ch / cover;
-    var px = X(R.left + R.width / 2) - cw / 2, py = Y(R.top + R.height / 2 + 4) - ch / 2; // docked: centered on the light
+    var px = X(R.left + R.width / 2) - cw / 2, py = Y(R.top + R.height / 2) - ch / 2; // docked: centered on the light
     o.save();
     o.beginPath(); o.rect(gx, gy, gw, gh); o.clip();
     o.imageSmoothingEnabled = true;
@@ -919,20 +931,17 @@ function drawSlideLayer(ctx, cw, ch, dpr, id, el, blur, alpha) {
   o.strokeStyle = 'rgba(40, 46, 52, 0.6)'; // the glass edges
   o.lineWidth = Math.max(2, k * 0.9);
   o.strokeRect(gx, gy, gw, gh);
-  if (frost) {
-    var L = frost.getBoundingClientRect();
-    if (L.width) {
-      o.fillStyle = 'rgba(46, 42, 36, 0.8)'; // frosted label: paper blocks most of the light
-      o.fillRect(X(L.left), Y(L.top), L.width * k, L.height * k);
-      var letter = state.slideLetters[id] || '';
-      if (letter) {
-        o.fillStyle = 'rgba(8, 8, 8, 0.95)';
-        o.font = '700 ' + Math.round(L.height * k * 0.5) + 'px ' + getComputedStyle(document.body).fontFamily;
-        o.textAlign = 'center';
-        o.textBaseline = 'middle';
-        o.fillText(letter, X(L.left + L.width / 2), Y(L.top + L.height / 2));
-      }
-    }
+  // the frosted label as drawn in the slide image: the right end of the glass
+  var lx = R.left + R.width * 0.795, lw = R.width * 0.2, ly = R.top + R.height * 0.02, lh = R.height * 0.96;
+  o.fillStyle = 'rgba(46, 42, 36, 0.8)'; // paper blocks most of the light
+  o.fillRect(X(lx), Y(ly), lw * k, lh * k);
+  var letter = state.slideLetters[id] || '';
+  if (letter) {
+    o.fillStyle = 'rgba(8, 8, 8, 0.95)';
+    o.font = '700 ' + Math.round(lh * k * 0.55) + 'px ' + getComputedStyle(document.body).fontFamily;
+    o.textAlign = 'center';
+    o.textBaseline = 'middle';
+    o.fillText(letter, X(lx + lw / 2), Y(ly + lh / 2));
   }
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -1051,6 +1060,11 @@ function onScopePointer(ev) {
   requestAnimationFrame(function () { scopeHandQueued = false; renderScopeView(); });
 }
 ['pointermove', 'pointerdown', 'pointerup'].forEach(function (t) { document.addEventListener(t, onScopePointer, { passive: true }); });
+// when the slide on the stage finishes gliding into place, show it where it landed
+document.addEventListener('transitionend', function (ev) {
+  var id = state.desk && state.desk.scope;
+  if (id && ev.target === state.pieceEls[id]) renderScopeView();
+});
 document.documentElement.addEventListener('pointerleave', onScopePointer, { passive: true });
 /* Is this element over the stage's light (or was something there last draw)? */
 function nearScopeLight(el) {
@@ -1332,7 +1346,7 @@ export function syncPieces() {
     } else if (loc.kind === 'scope') {
       el.style.removeProperty('--slot-scale');
       x = stageRect.cx;
-      y = stageRect.cy - 4;
+      y = stageRect.cy; // dead center on the light, so the monitor shows the whole specimen
       rot = 0;
     } else if (loc.kind === 'wall') {
       el.style.removeProperty('--slot-scale');
