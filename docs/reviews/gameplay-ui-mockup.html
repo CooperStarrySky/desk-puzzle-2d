@@ -44,11 +44,11 @@
   /* 2. Lightbox and film rail are one wall unit: films hang from the rail, the box sits at its left end. */
   .rail { position: absolute; left: 520px; right: 60px; top: 102px; height: 8px; border-radius: 6px;
     background: linear-gradient(180deg, #c9ccd8, #6b6e80); box-shadow: 0 3px 4px rgba(0,0,0,.45); z-index: 2; }
-  .lightbox { position: absolute; left: 520px; top: 112px; width: 250px; height: 210px; border-radius: 6px;
+  .lightbox { position: absolute; left: 520px; top: 112px; width: 250px; height: 188px; border-radius: 6px;
     border: 9px solid #1f2029; background: radial-gradient(ellipse at 50% 40%, #fbfcff, #d6dcef 70%, #aeb6cf);
     box-shadow: 0 0 34px rgba(210,222,255,.35), 0 8px 14px rgba(0,0,0,.5); }
   .lightbox .film { left: 54px; top: -8px; }
-  .lightbox-label { left: 588px; top: 300px; }
+  .lightbox-label { left: 600px; top: 298px; z-index: 4; }
   .film { position: absolute; width: 124px; height: 180px; z-index: 3; }
   .film img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
   .film::before { content: ""; position: absolute; left: 50%; top: -8px; width: 26px; height: 14px; margin-left: -13px;
@@ -62,7 +62,7 @@
   .desk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 35%, rgba(255,235,200,.18), transparent 65%); border-radius: inherit; }
 
   /* Microscope stage seen from above: a plate with a lit opening. Nothing else. */
-  .scope { position: absolute; left: 150px; top: 410px; width: 190px; height: 84px; filter: drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
+  .scope { position: absolute; left: 66px; top: 360px; width: 190px; height: 84px; filter: drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
   .scope svg { width: 100%; height: 100%; overflow: visible; }
   .scope .slide-on { position: absolute; left: 17px; top: 18px; width: 156px; transform: rotate(-1deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
   .scope-label { left: 216px; top: 506px; }
@@ -77,12 +77,13 @@
 
   /* 5. Trays: one row of four slots each, shorter, wooden sorting trays. */
   .trays { position: absolute; left: 24px; right: 24px; top: 690px; height: 196px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .tray { position: relative; border-radius: 10px; padding: 26px 12px 12px;
+  .tray { position: relative; border-radius: 10px; padding: 14px 12px 12px;
     background: linear-gradient(180deg, #4a3020, #352015); box-shadow: inset 0 0 0 5px #6a4630, inset 0 10px 16px rgba(0,0,0,.55), 0 6px 12px rgba(0,0,0,.4); }
-  .tray .tape { left: 14px; top: -8px; }
   .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 112px; }
   .slots i { border-radius: 6px; background: rgba(0,0,0,.28); box-shadow: inset 0 2px 5px rgba(0,0,0,.5); }
-  .lock { position: absolute; left: 12px; right: 12px; bottom: 8px; text-align: center; font: 600 12px var(--sans); color: #e9dfbf; opacity: .8; letter-spacing: .08em; }
+  .lock { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 5px 22px; border-radius: 8px;
+    border: 1.5px solid #e9dfbf; background: rgba(233,223,191,.14); font: 700 12px var(--sans); color: #f6eed6; letter-spacing: .08em;
+    box-shadow: 0 2px 6px rgba(0,0,0,.4); }
 
   /* Numbered notes for the review (toggle). */
   .pin { position: absolute; z-index: 20; width: 26px; height: 26px; border-radius: 50%; background: var(--eosin); color: #fff;
@@ -123,7 +124,6 @@
     </svg>
     <img class="slide-on" src="../../assets/textures/slide.webp" alt="">
   </div>
-  <span class="tape scope-label">Stage</span>
   <img class="loose" src="../../assets/textures/slide.webp" style="left:372px;top:410px;transform:rotate(-8deg)" alt="">
   <img class="loose" src="../../assets/textures/slide.webp" style="left:380px;top:500px;transform:rotate(5deg)" alt="">
 
@@ -139,10 +139,10 @@
   <div class="pc photo" style="left:1210px;top:536px;transform:rotate(4deg)"><img src="../../puzzles/trick-or-toxin-2026-10-30/bacterial-endospore-info.webp" alt=""></div>
 
   <div class="trays">
-    <div class="tray"><span class="tape">Tray A</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
-    <div class="tray"><span class="tape">Tray B</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
-    <div class="tray"><span class="tape">Tray C</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
-    <div class="tray"><span class="tape">Tray D</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+    <div class="tray"><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+    <div class="tray"><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+    <div class="tray"><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
+    <div class="tray"><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
   </div>
 
   <span class="pin" style="left:428px;top:74px">1</span>
