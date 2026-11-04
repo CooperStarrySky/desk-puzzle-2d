@@ -426,6 +426,11 @@ export function pieceLocation(id) {
   return { kind: 'desk' };
 }
 
+/* Wall geometry shared by CSS (.xray-rack top) and sizeViewer(). */
+var RAIL_TOP = 18;
+/* Extra scale for films hanging on the wall (set by sizeViewer()). */
+var wallFilmScale = 1;
+
 export function sizeViewer() {
   if (!els.screenPlay || els.screenPlay.hidden) return;
 
@@ -433,31 +438,47 @@ export function sizeViewer() {
   // permanently beats the CSS media query meant to shrink it on phones.
   // Below the lightbox breakpoint, clear the inline override so CSS can
   // provide the responsive size.
+  var wallH = els.wallArea.getBoundingClientRect().height;
   if (window.innerWidth <= 760) {
     els.lightboxScreen.style.width = '';
     els.lightboxScreen.style.height = '';
+    wallFilmScale = 1;
   } else if (state.layout && state.layout.lightbox) {
-    els.lightboxScreen.style.width = state.layout.lightbox.w + 'px';
-    els.lightboxScreen.style.height = state.layout.lightbox.h + 'px';
+    // The box hangs under the rail and must end ~20px above the desk, so its
+    // height comes from the wall (layout.json keeps its aspect ratio). Films
+    // on the wall shrink to match so they hang inside the wall band too.
+    var L = state.layout.lightbox;
+    var boxH = Math.max(90, Math.round(wallH - RAIL_TOP - 8 - 20));
+    els.lightboxScreen.style.width = Math.round(boxH * L.w / L.h) + 'px';
+    els.lightboxScreen.style.height = boxH + 'px';
+    var filmH = 148 * ((state.layout.pieceScale || {}).film || 1);
+    wallFilmScale = Math.min(1, (boxH * 0.9) / filmH);
   }
+  if (els.playArea) els.playArea.style.setProperty('--wall-film-scale', String(wallFilmScale));
   clampMachinesToDesk();
 
   if (window.innerWidth < 900) {
     els.scopePanel.style.width = '';
+    els.scopePanel.style.top = '';
     els.scopeDisplayWrap.style.width = '';
     els.scopeDisplayWrap.style.height = '';
+    els.wallArea.style.removeProperty('--rail-left');
     return;
   }
-  // The panel is an overlay on wide screens. Keep it inset on the left and
-  // give the microscope feed a wider-than-tall viewing window.
-  var mainH = els.scopePanel.parentElement.getBoundingClientRect().height;
-  var panelChromeV = 10 * 2 + 2; // padding top+bottom + border
-  var availH = mainH - panelChromeV;
-  var displayH = clamp(availH, 220, 300);
-  var displayW = clamp(Math.min(window.innerWidth * 0.32, displayH * 1.45), 320, 430);
+  // The monitor hangs on the wall: sized from the wall's height (8px from
+  // its top, room for the 8px mount below) so it never reaches the desk.
+  var mainR = els.scopePanel.parentElement.getBoundingClientRect();
+  var wallR = els.wallArea.getBoundingClientRect();
+  var bezel = 12 * 2;
+  var displayH = Math.max(120, wallH - 8 - 10 - bezel);
+  var displayW = clamp(Math.min(window.innerWidth * 0.3, displayH * 1.6), 200, 460);
   els.scopeDisplayWrap.style.width = displayW + 'px';
   els.scopeDisplayWrap.style.height = displayH + 'px';
-  els.scopePanel.style.width = (displayW + 22) + 'px';
+  els.scopePanel.style.width = (displayW + bezel) + 'px';
+  els.scopePanel.style.top = (wallR.top - mainR.top + 8) + 'px';
+  // The rail (and the light box at its left end) start clear of the monitor.
+  var monRight = els.scopePanel.getBoundingClientRect().right - wallR.left;
+  els.wallArea.style.setProperty('--rail-left', Math.round(monRight + Math.max(40, wallR.width * 0.04)) + 'px');
   renderScopeView();
 }
 
@@ -812,10 +833,13 @@ export function updateFilmLighting() {
       lit.style.clipPath = 'inset(100%)';
       return;
     }
-    var top = Math.max(0, boxR.top - r.top);
-    var left = Math.max(0, boxR.left - r.left);
-    var right = Math.max(0, r.right - boxR.right);
-    var bottom = Math.max(0, r.bottom - boxR.bottom);
+    // The overlap is measured on screen, but clip-path insets apply before
+    // the piece's scale() transform: convert back to the film's own pixels.
+    var k = el.offsetWidth ? r.width / el.offsetWidth : 1;
+    var top = Math.max(0, boxR.top - r.top) / k;
+    var left = Math.max(0, boxR.left - r.left) / k;
+    var right = Math.max(0, r.right - boxR.right) / k;
+    var bottom = Math.max(0, r.bottom - boxR.bottom) / k;
     lit.style.clipPath = 'inset(' + top.toFixed(1) + 'px ' + right.toFixed(1) + 'px ' + bottom.toFixed(1) + 'px ' + left.toFixed(1) + 'px)';
   });
 }
@@ -988,9 +1012,15 @@ export function syncPieces() {
       el.style.removeProperty('--slot-scale');
       var wp = state.desk.pos[id];
       x = wallRect.left + wp.fx * wallRect.width;
-      // The rail's top edge is the hanging line. Use the rendered film
-      // height so this remains aligned after narrow-screen scaling too.
-      y = wallRect.top + el.getBoundingClientRect().height / 2;
+      // The rail's top edge is the hanging line. Use the film's height at
+      // its on-wall scale (type x narrow-screen x wall fit), not its current
+      // rendered box, which may still be mid-transition or tray-sized.
+      var filmK = pieceTypeScale(item) * responsiveScale() * wallFilmScale;
+      y = wallRect.top + el.offsetHeight * filmK / 2;
+      // Keep the whole film on the wall (a film near the rail's right end
+      // could otherwise poke past the wall and widen a phone page).
+      var wallBand = rectRel(els.wallArea), filmHalfW = el.offsetWidth * filmK / 2;
+      if (filmHalfW * 2 <= wallBand.width) x = clamp(x, wallBand.left + filmHalfW, wallBand.right - filmHalfW);
       rot = 0;
     } else {
       el.style.removeProperty('--slot-scale');

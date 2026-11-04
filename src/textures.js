@@ -90,7 +90,6 @@ export function loadTextures(onLoaded) {
         : null;
       Object.keys(TEXTURE_VARS).forEach(function (f) {
         if (present && !present.has(f)) return;
-        if (f === 'desk.webp') return; // stain room: the CSS slate bench replaces the wood desk photo
         var img = new Image();
         img.onload = function () {
           if (!state.textures) state.textures = new Set();
@@ -105,7 +104,7 @@ export function loadTextures(onLoaded) {
           }
           root.style.setProperty(TEXTURE_VARS[f], url);
           document.body.classList.add('has-textures');
-          if (f === 'desk.webp') els.deskSurface.classList.add('textured');
+          if (f === 'desk.webp' && els.deskSurface) els.deskSurface.classList.add('textured');
           if (onLoaded) onLoaded();
         };
         img.onerror = function () { /* not present — CSS look stands */ };

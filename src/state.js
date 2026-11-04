@@ -321,10 +321,14 @@ export function loadSavedGame(puzzleId) {
 
 export function scatterSpot(rng) {
   var sc = state.layout.scatter;
-  return {
-    fx: 0.08 + 0.84 * rng(),
-    fy: sc.lo + (sc.hi - sc.lo) * rng(),
-  };
+  var spot;
+  // The microscope stage sits at the desk's top-left corner: re-roll spots
+  // that would bury it (a few tries, so a tiny scatter range still ends).
+  for (var i = 0; i < 6; i++) {
+    spot = { fx: 0.08 + 0.84 * rng(), fy: sc.lo + (sc.hi - sc.lo) * rng() };
+    if (spot.fx > 0.22 || spot.fy > 0.6) break;
+  }
+  return spot;
 }
 
 export function freshDeskState(puzzle) {
