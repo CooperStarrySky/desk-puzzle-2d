@@ -8,6 +8,8 @@ The desk reads as a web dashboard: dark panels with small uppercase labels. It d
 
 The fix that keeps the game's identity: make the desk one fixed scene that scales as a whole. Put each instrument directly next to the thing it acts on, and bring back the physical materials (the wood desk, taped labels, objects with weight).
 
+**Thirth's calls (2026-11-04):** rail and light box: yes. Slide box: no, don't build it. Microscope: redone as a top-down microscope with a camera wired to a monitor on the wall above it.
+
 ## Measured (local, Trick or Toxin)
 
 | Window | Table height | Microscope window bottom vs. wall bottom | Trays height |
@@ -24,8 +26,8 @@ Where the wood went: the Oct 10 "stain-room" restyle (`d28fab4`) switched it off
 
 ### Microscope (stage plus view)
 - **Mapping.** The drop target (stage, 116px, bottom-left of the table) and the result (a large picture, top-left on the wall) are separate objects in different places. Nothing ties them together, and on short screens the picture covers the stage. Good physical UIs put the control right beside what it changes (Norman's "natural mapping").
-- **Form.** The view is a plain rectangle with a "SLIDE A" chip. A real microscope shows a round field with dark edges. The round field alone says "microscope" without needing a label.
-- **Fix.** Hang a round eyepiece view directly above the stage and keep the two in the same column at every size. Give the microscope a visible body (stage plus arm) on the table.
+- **Form.** The view is a plain floating rectangle with a "SLIDE A" chip, and the stage is just a dark square. Neither looks like lab equipment.
+- **Fix.** Draw the microscope from above (base, stage with clips, lit opening, objectives, camera on top) and put the image on a monitor mounted on the wall directly above it, connected by a cable. The monitor frame explains why the image is up there. The small on-screen text (LIVE, slide letter, 40×) makes it read as a camera feed. Keep the monitor's bottom edge above the table so it never covers the stage.
 
 ### Light box and X-ray rail
 - **Hierarchy.** The light box is a big, empty white rectangle. It's the brightest thing on screen even when it's doing nothing, so it pulls the eye away from the clues.
@@ -33,8 +35,7 @@ Where the wood went: the Oct 10 "stain-room" restyle (`d28fab4`) switched it off
 - **Fix.** Make them one wall unit: the rail runs across the wall, the box sits at its left end, and films hang from visible clips. Dim the box when it's empty so it only lights up once a film is on it.
 
 ### Slide staging
-- **Today.** Slides sit on the table among the photos and notes, so a 312x95 glass strip competes with square photos. A new slide "bumps" the old one somewhere near the microscope, so slides drift around.
-- **Fix.** Give slides a slide box (a real lab object) beside the microscope. It's their home and the place they go back to when bumped. The table stays for clues you're comparing.
+- Slides stay loose on the table. (A slide box was considered and rejected.)
 
 ### Table and trays
 - **Proportions.** The trays take up about 200px all game long, even though they only matter at the end of each group, while the table shrinks. That's backwards from the task: you spend most of the game on the table.
@@ -49,14 +50,14 @@ Where the wood went: the Oct 10 "stain-room" restyle (`d28fab4`) switched it off
 
 - **Papers, Please:** a fixed scene that scales as a whole. There's a top strip for the world, and the large lower desk is where all the inspection happens. Documents are dragged between zones, and each zone has one clear job.
 - **Strange Horticulture:** a top-down desk with shelves above. Tools such as the book and the magnifier sit on the desk next to the work, and the look comes from real materials, not interface chrome.
-- **Unpacking:** clear "homes" for objects, which is the idea behind the slide box and films hanging on the rail.
+- **Unpacking:** clear "homes" for objects, which is the idea behind films hanging on the rail.
 - **Desktop board-game apps** generally lock the board's aspect ratio and letterbox it, rather than reflowing the board. A board that reflows ends up with squashed areas, which is the 66px table problem.
 
 ## Suggested order (each is its own publish)
 
 1. **Quick fixes.** Cap the microscope window to the wall's height so it never overlaps the table. Turn the wood back on. Both are small changes.
 2. **Fixed scene.** Lay out the desk as one 16:9 scene that scales as a whole (the pieces already have a responsive scale), with the proportions above.
-3. **Instruments.** A round eyepiece above the stage, a microscope body, the rail and light box as one unit with an empty-box dim, and the slide box.
+3. **Instruments.** The top-down microscope with its wall monitor and cable, and the rail and light box as one unit that stays dim when empty.
 4. **Materials.** Tape labels, wooden trays, one-row trays.
 
 Phones: keep the current stacked layout under 760px wide. The fixed scene is for laptops and desktops, which is where people actually play.
