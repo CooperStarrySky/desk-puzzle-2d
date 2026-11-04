@@ -1,6 +1,6 @@
 /* Menu <-> desk transition.
- * Going in: the menu slides away (header up, headline left, archive down) while
- * the clicked puzzle card grows into the desk. The desk then assembles: top bar
+ * Going in: the menu slides away (header up, headline left, archive down) and
+ * the clicked puzzle card lifts and slides off to the right. The desk then assembles: top bar
  * drops in, microscope from the left, X-ray rail from the right, desk rises,
  * trays come up from the bottom, and the pieces settle one after another.
  * Going back runs the same idea in reverse.
@@ -48,20 +48,16 @@ function pin(screen) {
 
 function q(root, sel) { return root.querySelector(sel); }
 
-/* Card -> desk: grow the clicked card to the desk's box, fading out as the
-   real desk fades in underneath. */
-function flyCard(card, target, ms) {
-  if (!card || !target) return;
-  var a = card.getBoundingClientRect(), b = target.getBoundingClientRect();
-  if (!a.width || !b.width) return;
-  var dx = b.left - a.left, dy = b.top - a.top, sx = b.width / a.width, sy = b.height / a.height;
-  card.style.transformOrigin = '0 0';
+/* The clicked card lifts a little (same shape, no stretching), then slides
+   off to the right with the rest of the menu. */
+function liftCard(card) {
+  if (!card) return;
   lastCard = card;
   anim(card, [
-    { translate: '0 0', scale: '1 1', opacity: 1 },
-    { translate: dx + 'px ' + dy + 'px', scale: sx + ' ' + sy, opacity: 0.85, offset: 0.75 },
-    { translate: dx + 'px ' + dy + 'px', scale: sx + ' ' + sy, opacity: 0 }
-  ], { duration: ms, easing: 'cubic-bezier(.65,0,.35,1)' });
+    { translate: '0 0', scale: '1', opacity: 1 },
+    { translate: '0 -8px', scale: '1.03', opacity: 1, offset: 0.3 },
+    { translate: '240px -8px', scale: '1.03', opacity: 0 }
+  ], { duration: 560, easing: 'cubic-bezier(.45,0,.75,.3)' });
 }
 
 function slideIn(el, from, delay, dur) {
@@ -111,7 +107,7 @@ export function transition(dir, menu, play, show) {
     var card = lastCard && menu.contains(lastCard) ? lastCard : q(menu, '#btn-play-featured');
     var cards = menu.querySelectorAll('.pcard, .puzzle-card');
     Array.prototype.forEach.call(cards, function (c) { if (c !== card && !c.contains(card)) slideOut(c, '0 60px', 0, 340); });
-    flyCard(card, q(play, '#play-main'), 640);
+    liftCard(card);
     // Desk assembles.
     anim(play, [{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: 180, easing: 'linear' });
     slideIn(q(play, '.play-header'), '0 -100%', 300, 560);
@@ -138,12 +134,12 @@ export function transition(dir, menu, play, show) {
   }
 
   // Tidy up when every animation has ended (or was cut short by the next swap).
-  var mine = running.slice(), flown = lastCard, cleaned = false;
+  var mine = running.slice(), cleaned = false;
   var cleanup = function () {
     if (cleaned) return; cleaned = true;
     mine.forEach(function (a) { try { a.cancel(); } catch (e) { /* */ } });
     running = running.filter(function (a) { return mine.indexOf(a) === -1; });
-    unpin(); if (flown) flown.style.transformOrigin = ''; lastCard = null;
+    unpin(); lastCard = null;
   };
   Promise.all(mine.map(function (a) { return a.finished; })).then(cleanup, cleanup);
 }
