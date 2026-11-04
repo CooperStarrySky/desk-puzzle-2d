@@ -172,7 +172,7 @@
 /* the photo desk dims with the room (machines on it dim too; pieces
    live on a sibling layer and keep their daylight faces) */
 :root[data-theme="dark"] .desk-surface.textured {
-  filter: brightness(0.6) saturate(0.85);
+  filter: brightness(0.85) saturate(0.95);
 }
 
 * { box-sizing: border-box; }
@@ -651,12 +651,11 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
   z-index: 2;
 }
 
-/* full-width tray HUD bar pinned at the bottom of the play column */
+/* Fixed share of the column (~22%) so the desk above stays the largest
+   surface; phones go back to content height. */
 .tray-hud {
-  flex: 0 0 auto;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 2px solid var(--panel-edge);
+  flex: 0 0 clamp(132px, 20vh, 220px);
+  margin-top: 14px;
   position: relative;
   /* z-index 1 is intentionally below .play-main (z-index 2); staged pieces
      are sized by --slot-scale so they stay inside their slot and never
@@ -698,8 +697,10 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
 .play-actions { display: flex; gap: 8px; }
 .play-actions .btn { padding: 0.5em 0.9em; font-size: 0.88rem; }
 
-/* ══════════ MICROSCOPE VIEWER (permanent, wide, left) ════════════ */
+/* ══════════ MICROSCOPE VIEWER: a plain monitor on the wall ════════ */
 
+/* On wide screens sizeViewer() sizes and places it from the wall's height
+   so it always hangs inside the wall band, above the stage. */
 .scope-panel {
   position: absolute;
   top: 0;
@@ -708,22 +709,42 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  background: var(--panel);
-  border: 1px solid var(--panel-edge);
-  border-radius: var(--r-l);
-  padding: 10px;
+  background: linear-gradient(180deg, #2a2c36, #17181f);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 22px rgba(0, 0, 0, 0.55);
   min-width: 0;
+}
+/* Short wall mount under the monitor. */
+.scope-panel::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 20px;
+  height: 8px;
+  margin-left: -10px;
+  background: linear-gradient(90deg, #2a2c36, #4a4d5e, #2a2c36);
 }
 
 .scope-display-wrap {
   position: relative;
   flex: 0 0 auto;
-  /* dimensions set by game.js sizeViewer(); CSS handles <900px */
-  border-radius: var(--r-s);
+  /* dimensions set by sizeViewer(); CSS handles <900px */
+  border-radius: 4px;
   overflow: hidden;
-  border: 3px solid var(--machine-dark-a);
-  background: var(--scope-screen);
-  box-shadow: inset 0 0 14px rgba(28, 30, 50, 0.25);
+  background: #000;
+}
+/* Screen vignette + glare; never blocks the canvas's pan/zoom input. */
+.scope-display-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55)),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.10), transparent 40%);
 }
 .scope-canvas {
   display: block;
@@ -754,87 +775,75 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
   overflow: visible;
   width: 100%;
 }
+/* The wall, desk and tray HUD split the play column roughly 30/40/22 on
+   desktop; the wall is painted plaster in both themes (it is a physical
+   surface, like the wood desk below it). */
 .wall-area {
   position: relative;
-  flex: 0 0 clamp(260px, 34vh, 320px);
-  min-height: 260px;
+  flex: 0 0 clamp(180px, 27vh, 300px);
+  min-height: 180px;
   overflow: hidden;
-  border: 1px solid var(--panel-edge);
-  border-radius: 16px 16px 8px 8px;
+  border-radius: 14px 14px 0 0;
   background:
-    repeating-linear-gradient(0deg, rgba(28, 26, 46, 0.03) 0 2px, transparent 2px 7px),
-    linear-gradient(180deg, var(--wall-a), var(--wall-b));
-  box-shadow: inset 0 -6px 14px rgba(28, 26, 46, 0.1), 0 2px 7px var(--shadow);
+    radial-gradient(ellipse at 30% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #3a3d4f, #2c2e3c);
+  box-shadow: inset 0 -10px 18px rgba(0, 0, 0, 0.35);
 }
-.wall-title {
-  position: absolute;
-  left: 16px;
-  top: 12px;
-  color: var(--wall-ink);
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
+/* Metal X-ray rail across the wall; the light box hangs at its left end
+   (--rail-left is set by sizeViewer() to clear the monitor). */
 .xray-rack {
   position: absolute;
-  left: 48%;
-  right: 6%;
-  top: 20px;
-  /* The film center is the rack center. The rack's top edge is therefore
-     exactly the top edge of every hanging film. */
+  left: var(--rail-left, 34%);
+  right: 4%;
+  top: var(--rail-top, 18px);
+  /* The rack's top edge is the hanging line: the top edge of every film. */
   height: 148px;
   z-index: 1;
 }
-.xray-rack::before,
-.xray-rack::after {
+/* The metal bar, centered on the hanging line. */
+.xray-rack::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 5px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--machine-dark-a), var(--machine-dark-b));
-  box-shadow: 0 2px 3px rgba(16, 18, 26, 0.25);
+  left: 0; right: 0;
+  top: -4px;
+  height: 8px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #c9ccd8, #6b6e80);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45);
 }
-.xray-rack::before { top: 0; }
-.xray-rack::after { top: 7px; height: 2px; opacity: 0.75; }
-.xray-rack-label {
-  position: absolute;
-  left: 5px;
-  top: -17px;
-  color: var(--wall-ink);
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
+/* Geometry hook only: pieces measure this box (its top is the hanging line). */
 .xray-rail {
   position: absolute;
   inset: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.3);
-  border-bottom: 1px solid rgba(28, 26, 46, 0.16);
 }
 .desk-surface {
   position: relative;
   flex: 1 1 auto;
   height: auto;
   min-height: 0;
-  border-radius: 16px;
-  border: 1px solid var(--desk-edge);
-  /* Slate lab bench: faint stone streaks + a cool overhead light pool. */
+  border-radius: 0 0 6px 6px;
+  /* Slate fallback until the wood photo (assets/textures/desk.webp) loads. */
   background-image:
-    radial-gradient(ellipse at 50% 30%, rgba(230, 236, 255, 0.10) 0, transparent 60%),
     repeating-linear-gradient(94deg,
       rgba(0, 0, 0, 0.035) 0 3px, transparent 3px 13px),
     linear-gradient(160deg, var(--desk-hi), var(--desk-mid) 55%, var(--desk-lo));
+  /* Shade under the wall, a darker front edge, and the drop to the trays. */
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.15),
-    inset 0 2px 6px rgba(255, 255, 255, 0.08),
-    0 10px 30px var(--shadow);
+    inset 0 14px 18px -10px rgba(0, 0, 0, 0.6),
+    inset 0 -16px 0 rgba(60, 30, 10, 0.35),
+    0 18px 30px rgba(0, 0, 0, 0.45);
 }
-/* Photo desk texture (assets/textures/desk.webp). Inert since the stain-room
-   restyle: textures.js skips desk.webp so the slate bench above shows. */
+/* Warm overhead light pool over the wood. */
+.desk-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 45% 35%, rgba(255, 235, 200, 0.18), transparent 65%);
+  pointer-events: none;
+}
+/* Wood desk photo (assets/textures/desk.webp), set by textures.js. */
 .desk-surface.textured {
   background-image: var(--tex-desk);
   background-size: cover;
@@ -849,92 +858,69 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
   top: 14px;
   z-index: 1;
 }
-.machine-label {
-  position: absolute;
-  left: 0; right: 0;
-  bottom: -20px;
-  margin: 0;
-  text-align: center;
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  font-weight: 700;
-  color: var(--bench-label);
-  text-shadow: 0 1px 2px rgba(10, 12, 20, 0.5);
-  white-space: nowrap;
-}
-.machine-caption {
-  position: absolute;
-  bottom: 4px;
-  left: 0; right: 0;
-  text-align: center;
-  font-size: 0.6rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-weight: 700;
-  color: var(--bench-label);
-}
 
-/* Microscope stage (drop target; the display lives in the left panel). */
+/* Microscope stage seen from above: a plain plate just big enough for one
+   slide, with a lit round opening (drop target; the view is the monitor). */
 .machine-scope { left: 0; }
 .scope-stage {
   position: relative;
-  width: 116px;
-  height: 116px;
-  border-radius: 14px;
-  background: linear-gradient(160deg, var(--machine-dark-a), var(--machine-dark-b));
-  border: 2px solid rgba(235, 238, 248, 0.22);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 3px 8px rgba(10, 12, 20, 0.3);
+  width: 128px;
+  height: 76px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4a4d5c, #25262f);
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.5));
+}
+.scope-stage::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #5b5e6e, #34363f);
+  border: 1.5px solid #6e7184;
 }
 .scope-stage-glass {
   position: absolute;
   top: 50%; left: 50%;
-  width: 78px; height: 78px;
-  transform: translate(-50%, -54%);
+  width: 26px; height: 26px;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle at 45% 40%, var(--stage-glass-a), var(--stage-glass-b) 55%, var(--stage-glass-c));
-  box-shadow: 0 0 14px var(--stage-glass-glow), inset 0 0 8px rgba(60, 66, 96, 0.3);
+  background: radial-gradient(circle at 45% 40%, #fff9e6, #f0d488 55%, #a98232);
+  box-shadow: 0 0 10px rgba(240, 212, 136, 0.45);
 }
 .scope-stage.drop-hot { outline: 3px dashed var(--accent-soft); outline-offset: 3px; }
 
-/* Wall lightbox: fixed above the desk. Films reveal their content only
-   where they physically overlap it (clip-path on .film-lit). */
+/* Wall lightbox: hangs just under the rail's left end. Films reveal their
+   content only where they physically overlap it (clip-path on .film-lit).
+   No z-index here, so the tape label below can sit above the films. */
 .machine-lightbox {
-  top: 20px;
-  left: 48%; /* the X-ray rail's left end, near the middle of the screen */
+  top: calc(var(--rail-top, 18px) + 8px);
+  left: var(--rail-left, 34%);
   right: auto;
-  z-index: 2;
+  z-index: auto;
 }
 .lightbox-screen {
   position: relative;
   width: 220px;
   height: 240px;
-  border-radius: 10px;
-  border: 7px solid var(--machine-dark-a);
+  border-radius: 6px;
+  border: 9px solid #1f2029;
   /* Cool daylight-white viewer glow. */
-  background: radial-gradient(ellipse at 50% 40%, var(--lightbox-a), var(--lightbox-b) 70%, var(--lightbox-c));
-  box-shadow:
-    0 0 22px var(--lightbox-glow),
-    0 4px 0 var(--machine-dark-b),
-    0 7px 10px rgba(10, 12, 20, 0.35),
-    inset 0 0 10px rgba(60, 66, 96, 0.25);
+  background: radial-gradient(ellipse at 50% 40%, #fbfcff, #d6dcef 70%, #aeb6cf);
+  box-shadow: 0 0 34px rgba(210, 222, 255, 0.35), 0 8px 14px rgba(0, 0, 0, 0.5);
 }
-.lightbox-screen::before {
-  content: "";
+/* Paper tape on the bottom frame, above any film (pieces sit at z 40). */
+.lightbox-tape {
   position: absolute;
-  inset: 7px;
-  border: 1px solid rgba(60, 66, 96, 0.35);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
-  pointer-events: none;
-}
-.lightbox-screen::after {
-  content: "•   •";
-  position: absolute;
-  right: 9px;
-  bottom: -22px;
-  color: var(--machine-dark-b);
-  font: 700 11px/1 var(--mono);
-  letter-spacing: 0.25em;
+  left: 50%;
+  bottom: -6px;
+  z-index: 45;
+  transform: translateX(-50%) rotate(-2deg);
+  padding: 3px 10px 2px;
+  background: #e9dfbf;
+  color: #3b3424;
+  font: 700 13px var(--hand);
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
 /* .label-chip removed in v15 — printer label counter chips are retired. */
@@ -945,34 +931,45 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
 .trays {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-top: 14px;
+  gap: 16px;
+  height: 100%;
 }
 
+/* Wooden sorting trays: one row of four slots, no visible "Tray A" title
+   (the header stays in the DOM for screen readers and becomes the group
+   name once the tray is solved). */
 .tray {
-  background: var(--panel);
-  border: 1px solid var(--panel-edge);
-  border-radius: var(--r-m);
-  padding: 10px;
-  box-shadow: 0 1px 0 var(--panel-edge);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #4a3020, #352015);
+  border: 5px solid #6a4630;
+  border-radius: 10px;
+  padding: 8px 7px 7px;
+  box-shadow: inset 0 10px 16px rgba(0, 0, 0, 0.55), 0 6px 12px rgba(0, 0, 0, 0.4);
   min-width: 0; /* grid items default to min-width:auto (content-sized) —
-    without this a tray's own 2x2 slot grid (each slot floored by
-    aspect-ratio + min-height) refuses to shrink below its natural size
-    and overflows the 2-column .trays grid on narrow phones. */
+    without this a tray's own slot grid (each slot floored by
+    min-height) refuses to shrink below its natural size and overflows
+    the 2-column .trays grid on narrow phones. */
+  min-height: 0;
   transition: background var(--dur) var(--ease), box-shadow var(--dur);
 }
 .tray.drop-hot { box-shadow: 0 0 0 3px var(--accent); }
 .tray.is-locked { background: var(--group-color, var(--accent-soft)); border-color: transparent; }
 
+.tray:not(.is-locked) .tray-header {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
 .tray-header {
   text-align: center;
   font-family: var(--sans);
   font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   font-weight: 700;
-  color: var(--ink-soft);
-  padding: 4px 4px 8px;
+  padding: 0 4px 6px;
 }
 .tray.is-locked .tray-header {
   color: var(--group-ink, var(--ink));
@@ -983,19 +980,19 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
 }
 
 .tray-slots {
+  flex: 1 1 auto;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   min-width: 0;
+  min-height: 0;
 }
 .tray-slot {
-  aspect-ratio: 5 / 3;
-  min-height: 48px;
+  min-height: 40px;
   min-width: 0;
-  border: 1.5px dashed var(--panel-edge);
-  border-radius: 8px;
-  background: var(--slot-bg);
-  box-shadow: var(--slot-well);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
   transition: border-color var(--dur-fast);
 }
 .tray.is-locked .tray-slot {
@@ -1035,7 +1032,24 @@ a.btn.btn-small, a.btn.btn-big { display: inline-flex; align-items: center; just
   80%      { translate: 4px 0; }
 }
 
-.btn-lock { width: 100%; margin-top: 8px; }
+/* Outlined in cream so it reads as a button against the wood. */
+.btn-lock {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-top: 8px;
+  padding: 4px 22px;
+  border: 1.5px solid #e9dfbf;
+  border-radius: 8px;
+  background: rgba(233, 223, 191, 0.14);
+  color: #f6eed6;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.btn-lock:disabled { opacity: 0.6; }
+.btn-lock:hover:not(:disabled) { background: rgba(233, 223, 191, 0.28); border-color: #fff6dc; }
 
 /* ══════════════════════ PIECES ══════════════════════ */
 
@@ -1307,6 +1321,11 @@ body.has-textures .piece.textured.is-dragging {
 }
 .piece-film.textured > .piece-etch { display: none; }
 .piece-film.is-dragging { --pc-scale: 1; } /* keep rect math exact while lit */
+/* Films on the wall (and lifted off it) shrink to fit the wall band;
+   --wall-film-scale comes from sizeViewer(). Lighting math reads the
+   rendered scale, so any value stays exact. */
+.piece-film.on-wall,
+.piece-film.on-wall.is-dragging { --pc-scale: var(--wall-film-scale, 1); }
 .piece-film .piece-etch {
   transform: none;
   color: rgba(232, 236, 244, 0.4);
@@ -1680,15 +1699,15 @@ body.has-textures .piece.textured .piece-skin[style*="--skin-tex"] { opacity: 1;
   overflow: visible;
 }
 .guide-demo-stage {
-  width: 106px;
-  height: 106px;
+  width: 112px;
+  height: 66px;
 }
-.guide-demo-stage .scope-stage-glass { width: 70px; height: 70px; }
+.guide-demo-stage .scope-stage-glass { width: 22px; height: 22px; }
 .guide-slide-asset {
   position: absolute;
   z-index: 2;
-  top: 39px;
-  left: 8px;
+  top: 18px;
+  left: 11px;
   width: 90px;
   height: 29px;
   border-radius: 2px;
@@ -2919,10 +2938,13 @@ body.preview-mode .play-header-title p { display: none; }
   .clue-guide-visual { grid-row: span 2; margin: 0; }
   .hints-wrap #btn-hints { min-height: 44px; }
   .hints-panel { min-width: 240px; }
-  .trays { grid-template-columns: repeat(2, 1fr); }
-  .scope-stage { width: 92px; height: 92px; }
-  .scope-stage-glass { width: 62px; height: 62px; }
-  .lightbox-screen { width: 140px; height: 180px; }
+  .tray-hud { flex: 0 0 auto; }
+  .trays { grid-template-columns: repeat(2, 1fr); height: auto; }
+  .tray-slots { grid-template-columns: repeat(2, 1fr); }
+  .tray-slot { aspect-ratio: 5 / 3; min-height: 48px; }
+  .scope-stage { width: 100px; height: 62px; }
+  .scope-stage-glass { width: 20px; height: 20px; }
+  .lightbox-screen { width: 140px; height: 150px; } /* ends above the 190px wall, tape included */
   .wall-area { flex-basis: 190px; min-height: 184px; }
   .xray-rack { top: 16px; height: 112px; }
   .xray-rack { left: 3%; right: 3%; }
@@ -2952,7 +2974,7 @@ body.preview-mode .play-header-title p { display: none; }
   .trays { gap: 8px; }
   .tray { padding: 8px; }
   .tray-slot { min-height: 44px; }
-  .lightbox-screen { width: 124px; height: 160px; }
+  .lightbox-screen { width: 124px; height: 136px; }
   .wall-area { flex-basis: 170px; min-height: 164px; }
   .xray-rack { top: 14px; }
   .machine-lightbox { top: 14px; }
