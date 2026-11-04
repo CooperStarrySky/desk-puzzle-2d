@@ -8,7 +8,7 @@ The desk reads as a web dashboard: dark panels with small uppercase labels. It d
 
 The fix that keeps the game's identity: make the desk one fixed scene that scales as a whole. Put each instrument directly next to the thing it acts on, and bring back the physical materials (the wood desk, taped labels, objects with weight).
 
-**Thirth's calls (2026-11-04):** rail and light box: yes. Slide box: no, don't build it. Microscope: redone as a top-down microscope with a camera wired to a monitor on the wall above it.
+**Thirth's calls (2026-11-04):** rail and light box: yes. Slide box: no, don't build it. Microscope: keep it simple. A plain stage plate with a lit opening on the desk, and a plain monitor on the wall directly above it. No cable, no on-screen text, no extra parts (a busier version was tried and rejected as too chaotic).
 
 ## Measured (local, Trick or Toxin)
 
@@ -27,7 +27,7 @@ Where the wood went: the Oct 10 "stain-room" restyle (`d28fab4`) switched it off
 ### Microscope (stage plus view)
 - **Mapping.** The drop target (stage, 116px, bottom-left of the table) and the result (a large picture, top-left on the wall) are separate objects in different places. Nothing ties them together, and on short screens the picture covers the stage. Good physical UIs put the control right beside what it changes (Norman's "natural mapping").
 - **Form.** The view is a plain floating rectangle with a "SLIDE A" chip, and the stage is just a dark square. Neither looks like lab equipment.
-- **Fix.** Draw the microscope from above (base, stage with clips, lit opening, objectives, camera on top) and put the image on a monitor mounted on the wall directly above it, connected by a cable. The monitor frame explains why the image is up there. The small on-screen text (LIVE, slide letter, 40×) makes it read as a camera feed. Keep the monitor's bottom edge above the table so it never covers the stage.
+- **Fix.** Keep it simple: a plain stage plate with a lit opening on the desk, and a plain monitor frame on the wall directly above it. Being in the same column is what ties them together. Keep the monitor's bottom edge above the table so it never covers the stage.
 
 ### Light box and X-ray rail
 - **Hierarchy.** The light box is a big, empty white rectangle. It's the brightest thing on screen even when it's doing nothing, so it pulls the eye away from the clues.
@@ -57,7 +57,7 @@ Where the wood went: the Oct 10 "stain-room" restyle (`d28fab4`) switched it off
 
 1. **Quick fixes.** Cap the microscope window to the wall's height so it never overlaps the table. Turn the wood back on. Both are small changes.
 2. **Fixed scene.** Lay out the desk as one 16:9 scene that scales as a whole (the pieces already have a responsive scale), with the proportions above.
-3. **Instruments.** The top-down microscope with its wall monitor and cable, and the rail and light box as one unit that stays dim when empty.
+3. **Instruments.** The simple stage with the plain monitor above it, and the rail and light box as one unit that stays dim when empty.
 4. **Materials.** Tape labels, wooden trays, one-row trays.
 
 Phones: keep the current stacked layout under 760px wide. The fixed scene is for laptops and desktops, which is where people actually play.

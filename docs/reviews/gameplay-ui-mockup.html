@@ -32,20 +32,14 @@
   .tape { position: absolute; font: 700 13px var(--hand); color: #3b3424; background: #e9dfbf; padding: 3px 10px 2px; transform: rotate(-2deg);
     box-shadow: 0 1px 2px rgba(0,0,0,.35); }
 
-  /* 1. Microscope view: a camera monitor on the wall, wired to the microscope below it. */
+  /* 1. Microscope view: a plain monitor on the wall, straight above the stage. */
   .monitor { position: absolute; left: 58px; top: 86px; width: 330px; height: 214px; border-radius: 12px;
     background: linear-gradient(180deg, #2a2c36, #17181f); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 12px 22px rgba(0,0,0,.55); z-index: 2; }
-  .monitor .screen { position: absolute; left: 12px; top: 12px; right: 12px; bottom: 26px; border-radius: 4px; overflow: hidden; background: #000; }
+  .monitor .screen { position: absolute; left: 12px; top: 12px; right: 12px; bottom: 12px; border-radius: 4px; overflow: hidden; background: #000; }
   .monitor .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .monitor .screen::after { content: ""; position: absolute; inset: 0;
     background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.55)), linear-gradient(160deg, rgba(255,255,255,.10), transparent 40%); }
-  .monitor .osd { position: absolute; left: 8px; top: 6px; z-index: 2; font: 600 10px/1 ui-monospace, Menlo, monospace; color: #dfe6ff;
-    background: rgba(0,0,0,.45); padding: 3px 5px; border-radius: 3px; letter-spacing: .04em; }
-  .monitor .osd.r { left: auto; right: 8px; }
-  .monitor .chin { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font: 700 8px var(--sans); letter-spacing: .3em; color: #6d7085; }
-  .monitor .led { position: absolute; right: 16px; bottom: 10px; width: 5px; height: 5px; border-radius: 50%; background: #6ee7a8; box-shadow: 0 0 6px #6ee7a8; }
   .mount { position: absolute; left: 213px; top: 300px; width: 20px; height: 40px; background: linear-gradient(90deg, #2a2c36, #4a4d5e, #2a2c36); z-index: 1; }
-  .cable { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; z-index: 1; }
 
   /* 2. Lightbox and film rail are one wall unit: films hang from the rail, the box sits at its left end. */
   .rail { position: absolute; left: 520px; right: 60px; top: 102px; height: 8px; border-radius: 6px;
@@ -67,7 +61,7 @@
     box-shadow: inset 0 14px 18px -10px rgba(0,0,0,.6), inset 0 -16px 0 rgba(60,30,10,.35), 0 18px 30px rgba(0,0,0,.45); }
   .desk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 35%, rgba(255,235,200,.18), transparent 65%); border-radius: inherit; }
 
-  /* Microscope seen from above: base, stage with clips, lit aperture, nosepiece, camera. */
+  /* Microscope stage seen from above: a plate with a lit opening. Nothing else. */
   .scope { position: absolute; left: 112px; top: 350px; width: 222px; height: 210px; filter: drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
   .scope svg { width: 100%; height: 100%; overflow: visible; }
   .scope .slide-on { position: absolute; left: 33px; top: 118px; width: 156px; transform: rotate(-1deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
@@ -105,9 +99,7 @@
 
   <div class="wall"></div>
   <div class="mount"></div>
-  <div class="monitor"><div class="screen"><img src="../../puzzles/trick-or-toxin-2026-10-30/spherocytes-scope.webp" alt="">
-    <span class="osd">● LIVE &nbsp;SLIDE A</span><span class="osd r">40×</span></div><span class="chin">PATHSCOPE</span><span class="led"></span></div>
-  <svg class="cable" viewBox="0 0 1600 900"><path d="M226 374 C 236 336, 296 336, 300 298" fill="none" stroke="#15161c" stroke-width="5" stroke-linecap="round"/></svg>
+  <div class="monitor"><div class="screen"><img src="../../puzzles/trick-or-toxin-2026-10-30/spherocytes-scope.webp" alt=""></div></div>
 
   <div class="rail"></div>
   <div class="lightbox"><div class="film lit"><img src="../../assets/textures/film.webp" alt=""></div></div>
@@ -125,24 +117,9 @@
         <radialGradient id="g-light" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#fff9e6"/><stop offset=".55" stop-color="#f0d488"/><stop offset="1" stop-color="#a98232"/></radialGradient>
         <radialGradient id="g-turret" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#6a6d7e"/><stop offset="1" stop-color="#22232b"/></radialGradient>
       </defs>
-      <!-- base -->
-      <rect x="6" y="10" width="210" height="196" rx="26" fill="url(#g-base)"/>
-      <!-- arm at the back, rising toward the camera -->
-      <path d="M78 10 h66 v40 q0 14 -14 14 h-38 q-14 0 -14 -14 z" fill="#2f313b" stroke="#53566a" stroke-width="1.5"/>
-      <!-- stage -->
-      <rect x="22" y="84" width="178" height="108" rx="8" fill="url(#g-stage)" stroke="#6e7184" stroke-width="1.5"/>
-      <circle cx="111" cy="138" r="20" fill="url(#g-light)"/>
-      <!-- stage clips -->
-      <rect x="30" y="96" width="44" height="7" rx="3.5" fill="url(#g-metal)"/>
-      <rect x="148" y="96" width="44" height="7" rx="3.5" fill="url(#g-metal)"/>
-      <circle cx="36" cy="99.5" r="5" fill="#9fa2b3"/><circle cx="186" cy="99.5" r="5" fill="#9fa2b3"/>
-      <!-- nosepiece with objectives, over the back of the stage -->
-      <circle cx="111" cy="66" r="30" fill="url(#g-turret)" stroke="#6e7184" stroke-width="1.5"/>
-      <circle cx="111" cy="88" r="9" fill="url(#g-metal)"/><circle cx="92" cy="56" r="7" fill="#9fa2b3"/><circle cx="130" cy="56" r="7" fill="#9fa2b3"/>
-      <!-- camera on top, cable runs from here to the monitor -->
-      <rect x="96" y="22" width="30" height="24" rx="5" fill="#1b1c23" stroke="#4a4d5e"/><circle cx="111" cy="34" r="6" fill="#0c0d12" stroke="#5c5f73"/>
-      <!-- focus knobs -->
-      <rect x="0" y="34" width="12" height="30" rx="4" fill="url(#g-metal)"/><rect x="210" y="34" width="12" height="30" rx="4" fill="url(#g-metal)"/>
+      <rect x="12" y="40" width="198" height="150" rx="16" fill="url(#g-base)"/>
+      <rect x="24" y="52" width="174" height="126" rx="10" fill="url(#g-stage)" stroke="#6e7184" stroke-width="1.5"/>
+      <circle cx="111" cy="128" r="20" fill="url(#g-light)"/>
     </svg>
     <img class="slide-on" src="../../assets/textures/slide.webp" alt="">
   </div>
