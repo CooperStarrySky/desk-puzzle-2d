@@ -33,13 +33,13 @@
     box-shadow: 0 1px 2px rgba(0,0,0,.35); }
 
   /* 1. Microscope view: a plain monitor on the wall, straight above the stage. */
-  .monitor { position: absolute; left: 58px; top: 86px; width: 330px; height: 214px; border-radius: 12px;
+  .monitor { position: absolute; left: 50px; top: 82px; width: 390px; height: 250px; border-radius: 12px;
     background: linear-gradient(180deg, #2a2c36, #17181f); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 12px 22px rgba(0,0,0,.55); z-index: 2; }
   .monitor .screen { position: absolute; left: 12px; top: 12px; right: 12px; bottom: 12px; border-radius: 4px; overflow: hidden; background: #000; }
   .monitor .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .monitor .screen::after { content: ""; position: absolute; inset: 0;
     background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.55)), linear-gradient(160deg, rgba(255,255,255,.10), transparent 40%); }
-  .mount { position: absolute; left: 213px; top: 300px; width: 20px; height: 40px; background: linear-gradient(90deg, #2a2c36, #4a4d5e, #2a2c36); z-index: 1; }
+  .mount { position: absolute; left: 235px; top: 332px; width: 20px; height: 8px; background: linear-gradient(90deg, #2a2c36, #4a4d5e, #2a2c36); z-index: 1; }
 
   /* 2. Lightbox and film rail are one wall unit: films hang from the rail, the box sits at its left end. */
   .rail { position: absolute; left: 520px; right: 60px; top: 102px; height: 8px; border-radius: 6px;
@@ -62,10 +62,10 @@
   .desk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 35%, rgba(255,235,200,.18), transparent 65%); border-radius: inherit; }
 
   /* Microscope stage seen from above: a plate with a lit opening. Nothing else. */
-  .scope { position: absolute; left: 112px; top: 350px; width: 222px; height: 210px; filter: drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
+  .scope { position: absolute; left: 150px; top: 410px; width: 190px; height: 84px; filter: drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
   .scope svg { width: 100%; height: 100%; overflow: visible; }
-  .scope .slide-on { position: absolute; left: 33px; top: 118px; width: 156px; transform: rotate(-1deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
-  .scope-label { left: 186px; top: 566px; }
+  .scope .slide-on { position: absolute; left: 17px; top: 18px; width: 156px; transform: rotate(-1deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+  .scope-label { left: 216px; top: 506px; }
   .loose { position: absolute; width: 156px; filter: drop-shadow(0 5px 6px rgba(0,0,0,.45)); }
 
   /* Clues on the desk. */
@@ -109,7 +109,7 @@
 
   <div class="desk"></div>
   <div class="scope">
-    <svg viewBox="0 0 222 210" aria-hidden="true">
+    <svg viewBox="0 0 190 84" aria-hidden="true">
       <defs>
         <linearGradient id="g-base" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4d5c"/><stop offset="1" stop-color="#25262f"/></linearGradient>
         <linearGradient id="g-stage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b5e6e"/><stop offset="1" stop-color="#34363f"/></linearGradient>
@@ -117,9 +117,9 @@
         <radialGradient id="g-light" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#fff9e6"/><stop offset=".55" stop-color="#f0d488"/><stop offset="1" stop-color="#a98232"/></radialGradient>
         <radialGradient id="g-turret" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#6a6d7e"/><stop offset="1" stop-color="#22232b"/></radialGradient>
       </defs>
-      <rect x="12" y="40" width="198" height="150" rx="16" fill="url(#g-base)"/>
-      <rect x="24" y="52" width="174" height="126" rx="10" fill="url(#g-stage)" stroke="#6e7184" stroke-width="1.5"/>
-      <circle cx="111" cy="128" r="20" fill="url(#g-light)"/>
+      <rect x="0" y="0" width="190" height="84" rx="12" fill="url(#g-base)"/>
+      <rect x="7" y="7" width="176" height="70" rx="7" fill="url(#g-stage)" stroke="#6e7184" stroke-width="1.5"/>
+      <circle cx="95" cy="42" r="15" fill="url(#g-light)"/>
     </svg>
     <img class="slide-on" src="../../assets/textures/slide.webp" alt="">
   </div>
@@ -145,7 +145,7 @@
     <div class="tray"><span class="tape">Tray D</span><div class="slots"><i></i><i></i><i></i><i></i></div><div class="lock">LOCK IN</div></div>
   </div>
 
-  <span class="pin" style="left:378px;top:80px">1</span>
+  <span class="pin" style="left:428px;top:74px">1</span>
   <span class="pin" style="left:776px;top:116px">2</span>
   <span class="pin" style="left:1500px;top:360px">3</span>
   <span class="pin" style="left:112px;top:676px">4</span>
