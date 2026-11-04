@@ -293,7 +293,7 @@ export function buildPieceEl(item, opts) {
       glass.setAttribute('aria-hidden', 'true');
       var stain = document.createElement('span');
       stain.className = 'slide-stain';
-      setSlideStain(stain.style, item.id);
+      setSlideStain(stain.style, item.id, item);
       glass.appendChild(stain);
       b.appendChild(glass);
       var frost = document.createElement('span');
@@ -371,7 +371,49 @@ export function buildPieceEl(item, opts) {
    slide): a stain family hue, size, shape, tilt and four nucleus dots, all as
    CSS variables on a few gradients. Almost transparent, like a thin section. */
 var STAIN_FAMILIES = [[330, 285], [300, 260], [255, 250], [315, 290], [215, 300]]; // H&E pink, H&E purple, Giemsa, PAS, trichrome
-export function setSlideStain(style, id) {
+/* The stain matches what the slide shows on the monitor: its colors come from
+   the slide's own image (pale glass pixels ignored), a sparse image (a blood
+   smear) gets a long thin smear and a dense one a compact section, and a
+   faint blurred copy of the image fills the shape. Falls back to the seeded
+   stain above if the image can't be read. */
+var stainSamples = {};
+function sampleStain(url, done) {
+  var e = stainSamples[url];
+  if (e && e.ready) { done(e.v); return; }
+  if (e) { e.waiting.push(done); return; }
+  e = stainSamples[url] = { ready: false, v: null, waiting: [done] };
+  var img = new Image();
+  var finish = function (v) { e.ready = true; e.v = v; e.waiting.forEach(function (f) { f(v); }); e.waiting = []; };
+  img.onload = function () { var v = null; try { v = measureStain(img); } catch (x) { /* cross-origin image */ } finish(v); };
+  img.onerror = function () { finish(null); };
+  img.src = url;
+}
+function hueOf(r, g, b) {
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (!d) return 0;
+  var h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return Math.round((h * 60 + 360) % 360);
+}
+function measureStain(img) {
+  var W = 48, H = 32, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, W, H);
+  var px = ctx.getImageData(0, 0, W, H).data;
+  var n = 0, all = [0, 0, 0], dk = [0, 0, 0], nd = 0;
+  for (var i = 0; i < px.length; i += 4) {
+    var r = px[i], g = px[i + 1], b = px[i + 2];
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), light = (mx + mn) / 510;
+    if (light > 0.93 || mx - mn < 12) continue; // bare glass / background
+    n++; all[0] += r; all[1] += g; all[2] += b;
+    if (light < 0.5) { nd++; dk[0] += r; dk[1] += g; dk[2] += b; }
+  }
+  if (n < 20) return null;
+  var hue = hueOf(all[0] / n, all[1] / n, all[2] / n);
+  return { hue: hue, nuc: nd > 5 ? hueOf(dk[0] / nd, dk[1] / nd, dk[2] / nd) : (hue + 330) % 360, cover: n / (W * H) };
+}
+
+export function setSlideStain(style, id, item) {
   var r = mulberry32(hashString(id + ':stain'));
   var fam = STAIN_FAMILIES[Math.floor(r() * STAIN_FAMILIES.length)];
   var pct = function (a, b) { return Math.round(a + r() * b) + '%'; };
@@ -383,6 +425,22 @@ export function setSlideStain(style, id) {
   style.setProperty('--st-tilt', Math.round((r() - 0.5) * 50) + 'deg');
   style.setProperty('--st-dens', (0.14 + r() * 0.12).toFixed(2));
   ['--st-n1', '--st-n2', '--st-n3', '--st-n4'].forEach(function (k) { style.setProperty(k, pct(20, 60) + ' ' + pct(20, 60)); });
+  var url = item && item.scope && item.scope.image;
+  if (!url) return;
+  sampleStain(url, function (v) {
+    if (!v) return;
+    style.setProperty('--st-hue', v.hue);
+    style.setProperty('--st-nuc', v.nuc);
+    style.setProperty('--st-dens', (0.13 + Math.min(v.cover, 0.8) * 0.16).toFixed(2));
+    style.setProperty('--st-img', 'url("' + url.replace(/"/g, '%22') + '")');
+    if (v.cover < 0.4) {
+      // sparse cells: a smear drawn across the glass, feathered at one end
+      style.setProperty('--st-w', pct(52, 10));
+      style.setProperty('--st-h', pct(30, 10));
+      style.setProperty('--st-shape', '46% 54% 54% 46% / 50% 50% 50% 50%');
+      style.setProperty('--st-tilt', Math.round((r() - 0.5) * 8) + 'deg');
+    }
+  });
 }
 
 /** The texture skin + "textured" class for a piece (same pick as the desk: seeded by the clue id). */
@@ -754,6 +812,34 @@ function scopeTone() {
   };
 }
 
+/* Focus feel: the monitor stays lit. While a slide is being set down or
+   lifted off the stage the picture is out of focus, and it sharpens once the
+   slide sits flat. scopePreview is a slide hovering over the stage. */
+var scopePreview = null;
+function scopeBlur(px, ms) {
+  var c = els.scopeCanvas;
+  if (!c) return;
+  c.style.transition = ms ? 'filter ' + ms + 'ms cubic-bezier(.2,.7,.2,1), transform ' + ms + 'ms cubic-bezier(.2,.7,.2,1)' : 'none';
+  c.style.filter = px ? 'blur(' + px + 'px)' : '';
+  c.style.transform = px ? 'scale(1.06)' : ''; // hides the blurred edge
+}
+function scopeHover(id) {
+  if (scopePreview === id) return;
+  scopePreview = id;
+  renderScopeView();
+  scopeBlur(id ? 8 : 0, id ? 160 : 260);
+}
+/* After a drop or a keyboard dock: bring the docked slide into focus. */
+function scopeSettle() {
+  var focus = !!scopePreview || !els.scopeCanvas || !els.scopeCanvas.style.filter;
+  scopePreview = null;
+  renderScopeView();
+  if (state.desk && state.desk.scope) {
+    if (!els.scopeCanvas.style.filter) scopeBlur(8, 0);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { scopeBlur(0, 520); }); });
+  } else scopeBlur(0, focus ? 260 : 0);
+}
+
 export function renderScopeView() {
   var canvas = els.scopeCanvas;
   if (!canvas) return;
@@ -775,16 +861,17 @@ export function renderScopeView() {
   ctx.fillStyle = bed;
   ctx.fillRect(0, 0, cw, ch);
 
-  var slideId = state.desk && state.desk.scope;
+  var slideId = scopePreview || (state.desk && state.desk.scope);
   var titleEl = document.getElementById('scope-slide-title');
   if (titleEl) titleEl.textContent = slideId ? 'Slide ' + (state.slideLetters[slideId] || '') : '';
   if (!slideId) {
-    // empty stage: a faint objective circle, no text
-    ctx.beginPath();
-    ctx.arc(cw / 2, ch / 2, Math.min(cw, ch) * 0.3, 0, Math.PI * 2);
-    ctx.strokeStyle = tone.ring;
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    // empty stage: the lamp is on, so the monitor shows plain bright light
+    var lamp = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+    lamp.addColorStop(0, '#fffdf7');
+    lamp.addColorStop(0.6, '#f1ece0');
+    lamp.addColorStop(1, '#cbc4b4');
+    ctx.fillStyle = lamp;
+    ctx.fillRect(0, 0, cw, ch);
     return;
   }
 
@@ -1525,7 +1612,7 @@ export function onPointerDown(ev) {
   // Pickup side effects AFTER the drag session exists, so the engine's
   // change → syncAll pass skips this piece instead of repositioning it.
   if (wasStaged) state.game.unstage(id);
-  if (wasDocked) { state.desk.scope = null; renderScopeView(); }
+  if (wasDocked) { state.desk.scope = null; scopePreview = id; renderScopeView(); scopeBlur(8, 160); }
 
 }
 
@@ -1581,6 +1668,7 @@ export function updateDropHot(x, y) {
   if (d.hotEl && d.hotEl !== hot) d.hotEl.classList.remove('drop-hot');
   if (hot && d.hotEl !== hot) hot.classList.add('drop-hot');
   d.hotEl = hot;
+  if (itemById(d.id).zone === 'rack') scopeHover(c.kind === 'scope' ? d.id : null);
 }
 
 export function onPointerUp(ev) {
@@ -1593,6 +1681,7 @@ export function onPointerUp(ev) {
   state.drag = null;
   applyDrop(d, p.x, p.y);
   syncAll();
+  if (itemById(d.id).zone === 'rack') scopeSettle();
   persistGame();
 }
 
@@ -1606,6 +1695,7 @@ export function onPointerCancel(ev) {
   if (d.isFilm) settleOnWall(d.id, null, d.wallRect);
   else settleOnDesk(d.id, null, null, d.rects.desk);
   syncAll();
+  if (itemById(d.id).zone === 'rack') scopeSettle();
   persistGame();
 }
 
@@ -1888,6 +1978,8 @@ export function viewOnMachine(id, item) {
   if (item.zone === 'rack') {
     if (state.game.isStaged(id)) state.game.unstage(id);
     state.desk.scope = id; // replaces any current slide (it returns to its desk spot)
+    scopeBlur(8, 0);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { scopeBlur(0, 520); }); });
     playSound('dock-glass');
     announce('On the microscope: ' + revealText(item));
   } else if (item.zone === 'tubes') {

@@ -3309,6 +3309,17 @@ body.preview-mode .play-header-title p { display: none; }
     radial-gradient(circle at var(--st-n4), hsl(var(--st-nuc) 55% 32% / .7) 0 .9px, transparent 1.4px),
     radial-gradient(ellipse at 50% 50%, hsl(var(--st-hue) 62% 70% / .9), hsl(var(--st-hue) 58% 76% / .5) 58%, hsl(var(--st-hue) 58% 76% / 0) 74%);
 }
+.slide-stain::after {
+  /* a faint, blurred copy of the slide's own image inside the stain shape */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--st-img, none) center / cover;
+  filter: blur(1px) saturate(1.3);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 45%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 45%, transparent 75%);
+}
 .piece-slide .piece-frost { position: relative; z-index: 1; }
 .piece-slide {
   --lift: 0;
