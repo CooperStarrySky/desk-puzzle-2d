@@ -15,5 +15,5 @@
     "desk.webp",
     "blotter.webp"
   ],
-  "notes": "The sticky notes, card, paper, slide, and film are natural-looking cutouts with alpha transparency. desk.webp and blotter.webp are intentionally opaque full-frame background textures. All files converted to WebP (quality 82, method 6) with Pillow; piece cutouts resized to 2x max CSS render size x 1.25 headroom. Adding a new variant: drop the file and add its name here — the loader probes only names in this list."
+  "notes": "The sticky notes, card, paper, slide, and film are natural-looking cutouts with alpha transparency. desk.webp and blotter.webp are intentionally opaque full-frame background textures. All files converted to WebP (quality 82, method 6) with Pillow; piece cutouts resized to 2x max CSS render size x 1.25 headroom. Adding a new variant: drop the file and add its name here \u2014 the loader probes only names in this list. desk.webp (since 2026-11-04) is Poly Haven 'Dark Wood' (dark_wood_diff_2k.jpg, CC0 public domain, https://polyhaven.com/a/dark_wood), converted to WebP quality 80."
 }
