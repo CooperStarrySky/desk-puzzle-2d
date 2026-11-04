@@ -79,67 +79,108 @@ function dealPieces(play, start) {
   });
 }
 
+var seq = 0;
+
+/* The header's contents (not the header itself, which carries the line). */
+function headParts(head) {
+  if (!head) return [];
+  var row = head.querySelector('.site-head-row') || head;
+  return Array.prototype.slice.call(row.children);
+}
+function lineY(head) { return head ? head.getBoundingClientRect().bottom : -1; }
+
+/* Run after the new screen's own layout pass (the game measures the desk on
+   the next two frames), so nothing is measured while it is mid-slide. */
+function afterLayout(fn) {
+  requestAnimationFrame(function () { requestAnimationFrame(function () { requestAnimationFrame(fn); }); });
+}
+
 /**
  * Swap screens with motion. `show` makes the destination visible (and
  * hides the source) exactly as before; this only adds the animation.
  * dir: 'toPlay' or 'toMenu'.
+ * The header line never disappears: it glides from the old header's height
+ * to the new one while the buttons inside cross-fade.
  */
 export function transition(dir, menu, play, show) {
   finishAll();
-  var from = dir === 'toPlay' ? menu : play, to = dir === 'toPlay' ? play : menu;
+  var token = ++seq;
+  // A swap cut short by this one leaves its old screen pinned: release it.
+  Array.prototype.forEach.call(document.querySelectorAll('.screen.is-leaving'), function (el) { el.classList.remove('is-leaving'); el.style.top = ''; });
+  Array.prototype.forEach.call(document.querySelectorAll('.site-head, .play-header'), function (el) { el.style.borderBottomColor = ''; });
+  var toPlay = dir === 'toPlay';
+  var from = toPlay ? menu : play, to = toPlay ? play : menu;
   var animate = from && to && !from.hidden && document.body.animate;
   if (!animate) { show(); return; }
 
+  var fromHead = q(from, toPlay ? '.site-head' : '.play-header');
+  var toHead = q(to, toPlay ? '.play-header' : '.site-head');
+  var fromLine = lineY(fromHead);
   var unpin = pin(from);
   show();
   from.hidden = false; // keep the old screen up while it leaves
   window.scrollTo(0, 0);
+  to.style.visibility = 'hidden'; // laid out, but unseen until it has been measured
+  var calm = reduced();
 
-  if (reduced()) {
+  // The old screen leaves right away.
+  if (calm) {
     anim(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 });
-    anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-  } else if (dir === 'toPlay') {
-    // Menu leaves.
-    slideOut(q(menu, '.site-head'), '0 -100%', 0, 360);
-    slideOut(q(menu, '.hero-copy'), '-160px 0', 0, 420);
-    slideOut(q(menu, '.menu-all'), '0 120px', 30, 420);
-    slideOut(q(menu, '.home-invite'), '0 160px', 60, 420);
-    var card = lastCard && menu.contains(lastCard) ? lastCard : q(menu, '#btn-play-featured');
-    var cards = menu.querySelectorAll('.pcard, .puzzle-card');
-    Array.prototype.forEach.call(cards, function (c) { if (c !== card && !c.contains(card)) slideOut(c, '0 60px', 0, 340); });
-    liftCard(card);
-    // Desk assembles.
-    anim(play, [{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: 180, easing: 'linear' });
-    slideIn(q(play, '.play-header'), '0 -100%', 300, 560);
-    slideIn(q(play, '#scope-panel'), '-120% 0', 360, 700);
-    slideIn(q(play, '.wall-area'), '140px 0', 400, 700);
-    slideIn(q(play, '.desk-surface'), '0 60px', 440, 700);
-    slideIn(q(play, '#tray-hud'), '0 110%', 500, 720);
-    dealPieces(play, 640);
   } else {
-    // Desk leaves.
-    slideOut(q(play, '.play-header'), '0 -100%', 0, 340);
-    slideOut(q(play, '#scope-panel'), '-120% 0', 0, 400);
-    slideOut(q(play, '.wall-area'), '140px 0', 0, 400);
-    slideOut(q(play, '#piece-layer'), '0 90px', 0, 380);
-    slideOut(q(play, '.desk-surface'), '0 60px', 40, 400);
-    slideOut(q(play, '#tray-hud'), '0 110%', 40, 400);
-    anim(play, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 260 });
-    // Menu comes back.
-    slideIn(q(menu, '.site-head'), '0 -100%', 260, 560);
-    slideIn(q(menu, '.hero-copy'), '-160px 0', 300, 640);
-    slideIn(q(menu, '#btn-play-featured'), '0 40px', 340, 640);
-    slideIn(q(menu, '.menu-all'), '0 120px', 380, 680);
-    slideIn(q(menu, '.home-invite'), '0 160px', 420, 680);
+    headParts(fromHead).forEach(function (el) { slideOut(el, '0 -10px', 0, 260); });
+    if (toPlay) {
+      slideOut(q(menu, '.hero-copy'), '-160px 0', 0, 420);
+      slideOut(q(menu, '.menu-all'), '0 120px', 30, 420);
+      slideOut(q(menu, '.home-invite'), '0 160px', 60, 420);
+      var card = lastCard && menu.contains(lastCard) ? lastCard : q(menu, '#btn-play-featured');
+      var cards = menu.querySelectorAll('.pcard, .puzzle-card');
+      Array.prototype.forEach.call(cards, function (c) { if (c !== card && !c.contains(card)) slideOut(c, '0 60px', 0, 340); });
+      liftCard(card);
+    } else {
+      slideOut(q(play, '#scope-panel'), '-120% 0', 0, 400);
+      slideOut(q(play, '.wall-area'), '140px 0', 0, 400);
+      slideOut(q(play, '#piece-layer'), '0 90px', 0, 380);
+      slideOut(q(play, '.desk-surface'), '0 60px', 40, 400);
+      slideOut(q(play, '#tray-hud'), '0 110%', 40, 400);
+    }
   }
 
-  // Tidy up when every animation has ended (or was cut short by the next swap).
-  var mine = running.slice(), cleaned = false;
-  var cleanup = function () {
-    if (cleaned) return; cleaned = true;
-    mine.forEach(function (a) { try { a.cancel(); } catch (e) { /* */ } });
-    running = running.filter(function (a) { return mine.indexOf(a) === -1; });
-    unpin(); lastCard = null;
-  };
-  Promise.all(mine.map(function (a) { return a.finished; })).then(cleanup, cleanup);
+  afterLayout(function () {
+    to.style.visibility = '';
+    if (token !== seq) return;
+    if (calm) {
+      anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+    } else {
+      // One line: hide the old one and slide the new header up or down from where the old line was.
+      if (fromHead) fromHead.style.borderBottomColor = 'transparent';
+      var dy = fromLine - lineY(toHead);
+      if (toHead && fromLine > 0 && Math.abs(dy) > 0.5) {
+        anim(toHead, [{ translate: '0 ' + dy + 'px' }, { translate: '0 0' }], { duration: 520, easing: IN });
+      }
+      headParts(toHead).forEach(function (el, i) { slideIn(el, '0 10px', 120 + i * 40, 420); });
+      if (toPlay) {
+        slideIn(q(play, '#scope-panel'), '-120% 0', 120, 700);
+        slideIn(q(play, '.wall-area'), '140px 0', 160, 700);
+        slideIn(q(play, '.desk-surface'), '0 60px', 200, 700);
+        slideIn(q(play, '#tray-hud'), '0 110%', 260, 720);
+        dealPieces(play, 400);
+      } else {
+        slideIn(q(menu, '.hero-copy'), '-160px 0', 60, 640);
+        slideIn(q(menu, '#btn-play-featured'), '0 40px', 100, 640);
+        slideIn(q(menu, '.menu-all'), '0 120px', 140, 680);
+        slideIn(q(menu, '.home-invite'), '0 160px', 180, 680);
+      }
+    }
+
+    // Tidy up when every animation has ended (or was cut short by the next swap).
+    var mine = running.slice(), cleaned = false;
+    var cleanup = function () {
+      if (cleaned) return; cleaned = true;
+      mine.forEach(function (a) { try { a.cancel(); } catch (e) { /* */ } });
+      running = running.filter(function (a) { return mine.indexOf(a) === -1; });
+      if (fromHead) fromHead.style.borderBottomColor = '';
+      unpin(); lastCard = null;
+    };
+    Promise.all(mine.map(function (a) { return a.finished; })).then(cleanup, cleanup);
+  });
 }
