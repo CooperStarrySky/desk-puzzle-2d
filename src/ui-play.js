@@ -907,7 +907,7 @@ function drawSlideLayer(ctx, cw, ch, dpr, id, el, blur, alpha) {
   var k = cw / F.w;
   var X = function (x) { return (x - F.left) * k; }, Y = function (y) { return (y - F.top) * k; };
   if (X(R.right) < 0 || X(R.left) > cw || Y(R.bottom) < 0 || Y(R.top) > ch) return !!src;
-  var f = 1 / (1 + blur * 14);
+  var f = 1 / (1 + blur * 32); // a moving slide is well above the focal plane: very soft
   var w = Math.max(2, Math.round(cw * dpr * f)), h = Math.max(2, Math.round(ch * dpr * f));
   var off = scopeScratch || (scopeScratch = document.createElement('canvas'));
   off.width = w; off.height = h;
@@ -948,6 +948,9 @@ function drawSlideLayer(ctx, cw, ch, dpr, id, el, blur, alpha) {
   ctx.globalCompositeOperation = 'multiply';
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+  // on top of the downscale, a true blur where the browser has one: the whole
+  // slide (specimen, glass edges, label) goes soft together
+  if (blur > 0 && 'filter' in ctx) ctx.filter = 'blur(' + (blur * Math.min(cw, ch) * 0.05).toFixed(1) + 'px)';
   ctx.drawImage(off, 0, 0, w, h, 0, 0, cw, ch);
   ctx.restore();
   return !!src;
@@ -971,17 +974,17 @@ function drawScopeBlockers(ctx, cw, ch) {
     if (R <= g.left || L >= g.left + g.w || B <= g.top || T >= g.top + g.h) return;
     scopeBlocked = true;
     var x = (L - g.left) * kx, y = (T - g.top) * ky, w = (R - L) * kx, h = (B - T) * ky;
-    var soft = Math.round(Math.min(cw, ch) * 0.05);
+    var soft = Math.round(Math.min(cw, ch) * 0.06);
     var ink = item.zone === 'tubes' ? 'rgba(10, 10, 12, 0.8)' : '#080706';
     ctx.save();
-    // a soft penumbra just outside the edge, then the covered part solid:
-    // nothing of the slide shows through an opaque piece
+    // the piece lies above the light, so its edge is soft: a blurred shape
+    // across the edge, and solid black inside it, so nothing of the slide
+    // shows through an opaque piece
     ctx.filter = 'blur(' + soft + 'px)';
-    ctx.fillStyle = item.zone === 'tubes' ? ink : 'rgba(8, 7, 6, 0.85)';
-    ctx.fillRect(x - soft, y - soft, w + soft * 2, h + soft * 2);
-    ctx.filter = 'none';
     ctx.fillStyle = ink;
     ctx.fillRect(x, y, w, h);
+    ctx.filter = 'none';
+    if (w > soft * 3 && h > soft * 3) ctx.fillRect(x + soft * 1.5, y + soft * 1.5, w - soft * 3, h - soft * 3);
     ctx.restore();
   });
   // the player's own cursor casts a shadow too: the open hand while hovering
@@ -993,7 +996,7 @@ function drawHandShadow(ctx, cw, ch, g, kx, ky) {
   var ox = (scopeHand.x - g.left) * kx, oy = (scopeHand.y - g.top) * ky;
   var u = W * kx;         // one hand-width on the monitor
   if (ox + u < 0 || ox - u > cw || oy + u < 0 || oy - u > ch) return;
-  var dpr = window.devicePixelRatio || 1, f = 0.15 / dpr; // small scratch canvas = soft edge, outline still readable
+  var dpr = window.devicePixelRatio || 1, f = 0.07 / dpr; // small scratch canvas: the hand is above the light, so its shadow is soft
   var w = Math.max(8, Math.round(cw * dpr * f)), h = Math.max(8, Math.round(ch * dpr * f));
   var off = document.createElement('canvas');
   off.width = w; off.height = h;
@@ -1025,9 +1028,10 @@ function drawHandShadow(ctx, cw, ch, g, kx, ky) {
     bar(-0.26, 0.32, -0.52, 0.02, 0.15);                     // thumb out to the side
   }
   ctx.save();
-  ctx.globalAlpha = scopeHand.shape === 'fist' ? 0.82 : scopeHand.shape === 'arrow' ? 0.7 : 0.62;
+  ctx.globalAlpha = scopeHand.shape === 'fist' ? 0.92 : 0.86;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+  if ('filter' in ctx) ctx.filter = 'blur(' + (Math.min(cw, ch) * 0.03).toFixed(1) + 'px)'; // the hand is above the light
   ctx.drawImage(off, 0, 0, w, h, 0, 0, cw, ch);
   ctx.restore();
   scopeBlocked = true;
