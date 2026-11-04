@@ -1028,7 +1028,7 @@ function drawHandShadow(ctx, cw, ch, g, kx, ky) {
     bar(-0.26, 0.32, -0.52, 0.02, 0.15);                     // thumb out to the side
   }
   ctx.save();
-  ctx.globalAlpha = scopeHand.shape === 'fist' ? 0.92 : 0.86;
+  ctx.globalAlpha = 0.86; // the same hand at the same height, whatever it holds
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   if ('filter' in ctx) ctx.filter = 'blur(' + (Math.min(cw, ch) * 0.03).toFixed(1) + 'px)'; // the hand is above the light
