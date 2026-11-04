@@ -30,6 +30,7 @@ import {
 } from './ui-play.js';
 import { isStatsEligible } from './stats-core.js';
 import { fillMenuClassLines } from './stats-class-ui.js';
+import { transition, noteMenuCard } from './screen-motion.js';
 import { renderHero } from './home-hero.js';
 
 /* ── Shared in-flight guard ──────────────────────────────────────── */
@@ -247,8 +248,8 @@ export function renderMenu(registry) {
     var prog = PROGRESS_BADGE[savedProgress(entry.id)];
     if (prog) meta.appendChild(badge(prog.text, prog.cls));
     text.appendChild(meta);
-    if (isStatsEligible(entry.id)) {
-      // Class totals line ("142 plays · 64% solved · Rated Hard"), filled in below.
+    if (entry.id === registry.current && isStatsEligible(entry.id)) {
+      // Class totals line, featured puzzle only ("142 plays · 64% solved · Rated Hard"), filled in below.
       var classLine = document.createElement('span');
       classLine.className = 'pcard-class';
       classLine.dataset.classFor = entry.id;
@@ -259,7 +260,8 @@ export function renderMenu(registry) {
     btn.appendChild(text);
     li.appendChild(btn);
     els.puzzleGrid.appendChild(li);
-  });  fillMenuClassLines(puzzles);
+  });
+  fillMenuClassLines(puzzles.filter(function (e) { return e.id === registry.current; }));
 }
 
 /* ── Save sanitizer ──────────────────────────────────────────────── */
@@ -479,7 +481,7 @@ export function openPuzzle(puzzleData) {
   state.scopeSources = {};
 
   buildPieces();
-  showScreen('screenPlay');
+  transition('toPlay', els.screenMenu, els.screenPlay, function () { showScreen('screenPlay'); });
 
   // First layout pass without transitions so pieces don't fly in from 0,0.
   els.pieceLayer.classList.add('no-anim');
@@ -511,6 +513,7 @@ export function openPuzzle(puzzleData) {
 export function onPuzzleCardClick(ev) {
   var btn = ev.target.closest ? ev.target.closest('.puzzle-card') : null;
   if (!btn) return;
+  noteMenuCard(btn);
   if (puzzleLoadInFlight) return; // ignore second tap while load is in flight
   puzzleLoadInFlight = true;
   var entry = { id: btn.dataset.puzzleId, file: btn.dataset.puzzleFile };
@@ -529,7 +532,7 @@ export function backToMenu() {
   closeSettingsPanel();
   if (els.overlayResults) hideOverlay(els.overlayResults);
   if (els.overlayHelp) hideOverlay(els.overlayHelp);
-  showScreen('screenMenu');
+  transition('toMenu', els.screenMenu, els.screenPlay, function () { showScreen('screenMenu'); });
   refreshMenu();
 }
 

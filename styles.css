@@ -3308,3 +3308,13 @@ body.preview-mode .play-header-title p { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .piece-slide, .piece-slide.is-dragging { transition: none; }
 }
+
+/* Menu <-> desk transition (src/screen-motion.js): the screen on its way out
+   is pinned over the incoming one, never takes clicks, and leaves no layout. */
+.screen.is-leaving {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  pointer-events: none;
+}
