@@ -3299,8 +3299,9 @@ body.preview-mode .play-header-title p { display: none; }
 }
 .slide-stain {
   position: absolute;
-  /* centered in the clear glass, left of the frosted label end */
-  left: calc(39.5% - var(--st-w) / 2); top: calc(50% - var(--st-h) / 2); width: var(--st-w); height: var(--st-h);
+  /* centered on the slide, which is the spot over the stage light when the
+     slide sits on the microscope (the monitor shows this patch) */
+  left: calc(50% - var(--st-w) / 2); top: calc(50% - var(--st-h) / 2); width: var(--st-w); height: var(--st-h);
   border-radius: var(--st-shape); transform: rotate(var(--st-tilt)); opacity: var(--st-dens);
   background:
     radial-gradient(circle at var(--st-n1), hsl(var(--st-nuc) 55% 32% / .85) 0 1.2px, transparent 1.7px),

@@ -435,7 +435,7 @@ export function setSlideStain(style, id, item) {
     style.setProperty('--st-img', 'url("' + url.replace(/"/g, '%22') + '")');
     if (v.cover < 0.4) {
       // sparse cells: a smear drawn across the glass, feathered at one end
-      style.setProperty('--st-w', pct(52, 10));
+      style.setProperty('--st-w', pct(46, 8)); // stays clear of the label end
       style.setProperty('--st-h', pct(30, 10));
       style.setProperty('--st-shape', '46% 54% 54% 46% / 50% 50% 50% 50%');
       style.setProperty('--st-tilt', Math.round((r() - 0.5) * 8) + 'deg');
@@ -824,7 +824,6 @@ function scopeTone() {
    Blur is drawn on the canvas (downscale, then smooth upscale), so one layer
    can be blurred and the other sharp, in every browser. */
 var scopePreview = null;  // a slide hovering over the light (or being lifted off it)
-var scopeShift = null;    // where its specimen sits over the light, as a fraction of the view
 var scopeUnder = null;    // the slide that was on the stage while another hovered
 var scopeAnim = null;     // { id, old, t0 }: a slide focusing in after landing
 var scopeBlocked = false, scopeLate = 0, scopeScratch = null;
@@ -833,12 +832,9 @@ var SCOPE_FOCUS_MS = 700;
 function scopeHover(id) {
   if (scopePreview === id) return;
   scopePreview = id;
-  if (!id) { scopeShift = null; scopeUnder = null; }
+  if (!id) scopeUnder = null;
   renderScopeView();
 }
-/* While a slide is dragged near the stage, the monitor shows only the part of
-   the specimen that is over the light: half over the opening, half the
-   picture, with plain lamp light where the glass isn't. */
 /* The monitor shows the stage's light circle, magnified, 1:1 for everything
    over it: slides, pieces covering the light and the player's cursor all map
    through this one field (the circle's width, cropped to the monitor's
@@ -852,20 +848,17 @@ function scopeField() {
   var w = g.width, h = g.width * mh / mw;
   return { left: g.left + g.width / 2 - w / 2, top: g.top + g.height / 2 - h / 2, w: w, h: h };
 }
-/* Where a slide's specimen sits in the field, as a fraction of the view (0 = centered). */
-function slideOffset(el) {
+/* Is any of this element over the light? Returns its rect, or null. */
+function overField(el) {
   var F = scopeField();
   if (!F || !el) return null;
   var r = el.getBoundingClientRect();
-  if (!r.width) return null;
-  return { x: (r.left + r.width * 0.395 - (F.left + F.w / 2)) / F.w, y: (r.top + r.height / 2 - (F.top + F.h / 2)) / F.h };
+  if (!r.width || r.right <= F.left || r.left >= F.left + F.w || r.bottom <= F.top || r.top >= F.top + F.h) return null;
+  return r;
 }
 function scopeTrack(d) {
   if (!hasMachine('scope')) return;
-  var off = slideOffset(d.el);
-  if (!off) return;
-  if (Math.abs(off.x) >= 1 || Math.abs(off.y) >= 1) { scopeHover(null); return; }
-  scopeShift = off;
+  if (!overField(d.el)) { scopeHover(null); return; }
   scopePreview = d.id;
   scopeUnder = state.desk.scope && state.desk.scope !== d.id ? state.desk.scope : null;
   renderScopeView();
@@ -881,29 +874,66 @@ function scopeFocusIn(id, old) {
 /* After a slide drag ends: focus in what landed, or settle back. */
 function scopeSettle(id) {
   var under = scopeUnder, was = scopePreview;
-  scopePreview = null; scopeShift = null; scopeUnder = null;
+  scopePreview = null; scopeUnder = null;
   if (state.desk && state.desk.scope === id && was === id) scopeFocusIn(id, under);
   else renderScopeView();
 }
 
-/* One specimen layer: drawn through a small scratch canvas so blur (0..1)
-   is a cheap downscale + smooth upscale, multiplied onto the light below. */
-function drawSpecimen(ctx, cw, ch, dpr, id, shift, blur, alpha) {
+/* One slide as the light sees it, at its real place over the circle: the
+   tinted glass with its edges, the specimen (a patch the size of the view,
+   centered where the light sits when the slide is on the stage), and the
+   frosted label end, which blocks most light, with its letter darker still.
+   Drawn through a small scratch canvas so blur (0..1) is a cheap downscale +
+   smooth upscale, multiplied onto the light below. */
+function drawSlideLayer(ctx, cw, ch, dpr, id, el, blur, alpha) {
+  var F = scopeField();
+  if (!F || !el || alpha <= 0) return true;
   var src = scopeSource(itemById(id));
-  if (!src || alpha <= 0) return !!src;
-  var sw = src.width, sh = src.height;
-  var cover = Math.max(cw / sw, ch / sh);
-  var vw = cw / cover, vh = ch / cover;
+  var glassEl = el.querySelector('.slide-glass') || el, frost = el.querySelector('.piece-frost');
+  var R = glassEl.getBoundingClientRect();
+  if (!R.width) return true;
+  var k = cw / F.w;
+  var X = function (x) { return (x - F.left) * k; }, Y = function (y) { return (y - F.top) * k; };
+  if (X(R.right) < 0 || X(R.left) > cw || Y(R.bottom) < 0 || Y(R.top) > ch) return !!src;
   var f = 1 / (1 + blur * 14);
   var w = Math.max(2, Math.round(cw * dpr * f)), h = Math.max(2, Math.round(ch * dpr * f));
   var off = scopeScratch || (scopeScratch = document.createElement('canvas'));
   off.width = w; off.height = h;
   var o = off.getContext('2d');
-  o.fillStyle = '#fff'; // white under the glass edge: multiplies to plain light
-  o.fillRect(0, 0, w, h);
-  o.imageSmoothingEnabled = true;
-  o.imageSmoothingQuality = 'high';
-  o.drawImage(src, (sw - vw) / 2, (sh - vh) / 2, vw, vh, shift ? shift.x * w : 0, shift ? shift.y * h : 0, w, h);
+  o.setTransform(w / cw, 0, 0, h / ch, 0, 0);
+  o.fillStyle = '#fff'; // white where there is no glass: multiplies to plain light
+  o.fillRect(0, 0, cw, ch);
+  var gx = X(R.left), gy = Y(R.top), gw = R.width * k, gh = R.height * k;
+  o.fillStyle = 'rgba(214, 224, 226, 0.35)'; // the glass itself, faintly tinted
+  o.fillRect(gx, gy, gw, gh);
+  if (src) {
+    var sw = src.width, sh = src.height, cover = Math.max(cw / sw, ch / sh), vw = cw / cover, vh = ch / cover;
+    var px = X(R.left + R.width / 2) - cw / 2, py = Y(R.top + R.height / 2 + 4) - ch / 2; // docked: centered on the light
+    o.save();
+    o.beginPath(); o.rect(gx, gy, gw, gh); o.clip();
+    o.imageSmoothingEnabled = true;
+    o.imageSmoothingQuality = 'high';
+    o.drawImage(src, (sw - vw) / 2, (sh - vh) / 2, vw, vh, px, py, cw, ch);
+    o.restore();
+  }
+  o.strokeStyle = 'rgba(40, 46, 52, 0.6)'; // the glass edges
+  o.lineWidth = Math.max(2, k * 0.9);
+  o.strokeRect(gx, gy, gw, gh);
+  if (frost) {
+    var L = frost.getBoundingClientRect();
+    if (L.width) {
+      o.fillStyle = 'rgba(46, 42, 36, 0.8)'; // frosted label: paper blocks most of the light
+      o.fillRect(X(L.left), Y(L.top), L.width * k, L.height * k);
+      var letter = state.slideLetters[id] || '';
+      if (letter) {
+        o.fillStyle = 'rgba(8, 8, 8, 0.95)';
+        o.font = '700 ' + Math.round(L.height * k * 0.5) + 'px ' + getComputedStyle(document.body).fontFamily;
+        o.textAlign = 'center';
+        o.textBaseline = 'middle';
+        o.fillText(letter, X(L.left + L.width / 2), Y(L.top + L.height / 2));
+      }
+    }
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = 'multiply';
@@ -911,7 +941,7 @@ function drawSpecimen(ctx, cw, ch, dpr, id, shift, blur, alpha) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(off, 0, 0, w, h, 0, 0, cw, ch);
   ctx.restore();
-  return true;
+  return !!src;
 }
 
 /* Anything opaque lying over the stage's light (a photo, a note, paper) blocks
@@ -966,7 +996,14 @@ function drawHandShadow(ctx, cw, ch, g, kx, ky) {
   o.lineCap = 'round';
   var bar = function (x1, y1, x2, y2, t) { o.lineWidth = t; o.beginPath(); o.moveTo(x1, y1); o.lineTo(x2, y2); o.stroke(); };
   var blob = function (x, y, rx, ry) { o.beginPath(); o.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); o.fill(); };
-  if (scopeHand.shape === 'fist') {
+  if (scopeHand.shape === 'arrow') {
+    // the plain pointer: its tip is the hotspot, so draw from the tip
+    o.translate(0.5, 0.5); // undo the hand's centering below (hand units are centered)
+    o.beginPath();
+    o.moveTo(-0.5, -0.5); o.lineTo(-0.5, 0.36); o.lineTo(-0.29, 0.16); o.lineTo(-0.14, 0.5);
+    o.lineTo(0.01, 0.44); o.lineTo(-0.14, 0.11); o.lineTo(0.13, 0.11); o.closePath();
+    o.fill();
+  } else if (scopeHand.shape === 'fist') {
     blob(0, 0.14, 0.38, 0.32);                               // closed hand
     [-0.27, -0.09, 0.09, 0.27].forEach(function (x) { blob(x, -0.16, 0.11, 0.12); }); // curled fingers
     blob(-0.36, 0.08, 0.12, 0.16);                           // thumb tucked at the side
@@ -979,7 +1016,7 @@ function drawHandShadow(ctx, cw, ch, g, kx, ky) {
     bar(-0.26, 0.32, -0.52, 0.02, 0.15);                     // thumb out to the side
   }
   ctx.save();
-  ctx.globalAlpha = scopeHand.shape === 'fist' ? 0.82 : 0.62;
+  ctx.globalAlpha = scopeHand.shape === 'fist' ? 0.82 : scopeHand.shape === 'arrow' ? 0.7 : 0.62;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(off, 0, 0, w, h, 0, 0, cw, ch);
@@ -1002,7 +1039,7 @@ function onScopePointer(ev) {
     else {
       var t = ev.target && ev.target.nodeType === 1 ? ev.target : null;
       var cur = t ? getComputedStyle(t).cursor : '';
-      shape = cur === 'grabbing' ? 'fist' : cur === 'grab' ? 'hand' : null;
+      shape = cur === 'grabbing' ? 'fist' : cur === 'grab' ? 'hand' : (state.desk && !state.desk.scope ? 'arrow' : null);
     }
   }
   var next = shape ? { x: ev.clientX, y: ev.clientY, shape: shape } : null;
@@ -1064,23 +1101,28 @@ export function renderScopeView() {
     var e = t * t * (3 - 2 * t); // ease in and out, so the blur visibly lingers
     var moving = false;
     if (scopeAnim.old) {
-      var oo = slideOffset(state.pieceEls[scopeAnim.old]);
-      if (oo && Math.abs(oo.x) < 1 && Math.abs(oo.y) < 1) {
-        drawSpecimen(ctx, cw, ch, dpr, scopeAnim.old, oo, 1, 1); // moving glass: out of focus
-        moving = !scopeAnim.last || Math.abs(oo.x - scopeAnim.last.x) + Math.abs(oo.y - scopeAnim.last.y) > 0.001;
-        scopeAnim.last = oo;
+      var oldEl = state.pieceEls[scopeAnim.old], or = overField(oldEl);
+      if (or) {
+        drawSlideLayer(ctx, cw, ch, dpr, scopeAnim.old, oldEl, 1, 1); // moving glass: out of focus
+        moving = !scopeAnim.last || Math.abs(or.left - scopeAnim.last.left) + Math.abs(or.top - scopeAnim.last.top) > 0.2;
+        scopeAnim.last = or;
       }
     }
-    ready = drawSpecimen(ctx, cw, ch, dpr, scopeAnim.id, null, 1 - e, 1);
+    ready = drawSlideLayer(ctx, cw, ch, dpr, scopeAnim.id, state.pieceEls[scopeAnim.id], 1 - e, 1);
+    moving = moving || (function () { // the new slide settling onto the stage
+      var nr = state.pieceEls[scopeAnim.id] && state.pieceEls[scopeAnim.id].getBoundingClientRect();
+      var was = scopeAnim.lastNew; scopeAnim.lastNew = nr;
+      return !!(nr && was && Math.abs(nr.left - was.left) + Math.abs(nr.top - was.top) > 0.2);
+    })();
     if ((t < 1 || moving) && performance.now() - scopeAnim.t0 < 2000) requestAnimationFrame(renderScopeView);
     else scopeAnim = null;
   } else if (docked && docked !== scopePreview) {
     // a second glass on top throws the one below a little out of focus
-    ready = drawSpecimen(ctx, cw, ch, dpr, docked, null, scopePreview ? 0.2 : 0, 1);
+    ready = drawSlideLayer(ctx, cw, ch, dpr, docked, state.pieceEls[docked], scopePreview ? 0.2 : 0, 1);
   }
   if (scopePreview && !scopeAnim) {
     // the moving slide: out of focus, only where it is over the light
-    ready = drawSpecimen(ctx, cw, ch, dpr, scopePreview, scopeShift, 1, 1) && ready;
+    ready = drawSlideLayer(ctx, cw, ch, dpr, scopePreview, state.pieceEls[scopePreview], 1, 1) && ready;
   }
   if (!ready) {
     // image still loading: soft shimmer ring
@@ -1809,7 +1851,7 @@ export function onPointerDown(ev) {
   // Pickup side effects AFTER the drag session exists, so the engine's
   // change → syncAll pass skips this piece instead of repositioning it.
   if (wasStaged) state.game.unstage(id);
-  if (wasDocked) { state.desk.scope = null; scopePreview = id; scopeShift = { x: 0, y: 0 }; scopeUnder = null; renderScopeView(); }
+  if (wasDocked) { state.desk.scope = null; scopePreview = id; scopeUnder = null; renderScopeView(); }
 
 }
 
