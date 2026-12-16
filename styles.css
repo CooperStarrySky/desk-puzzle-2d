@@ -300,7 +300,6 @@ img { max-width: 100%; display: block; }
   pointer-events: none;
   transition: opacity 0.6s ease;
 }
-#btn-menu-snow[aria-pressed="false"] { opacity: 0.55; }
 
 /* Home <-> desk slide (src/screen-motion.js): no sideways scrollbar mid-slide. */
 html.is-sliding, html.is-sliding body { overflow-x: clip; }

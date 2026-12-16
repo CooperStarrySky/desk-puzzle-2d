@@ -9,15 +9,13 @@
  *   build a small snow cap. Hovering a card shakes its cap loose.
  * - Runs only while the menu screen is showing and the tab is visible.
  *   Off under prefers-reduced-motion, off outside Dec-Feb (?snow=1 forces it
- *   on, ?snow=0 off), and the header snowflake button turns it off for good
- *   (saved in localStorage).
+ *   on, ?snow=0 off).
  * ════════════════════════════════════════════════════════════════════ */
 
-var STORE_KEY = 'dp2d.snow';
 var MAX_CAP = 7;          // px, tallest a snow cap gets
 var BIN = 4;              // px per height-map bin along a card's top edge
 
-var canvas, ctx, screenEl, btn;
+var canvas, ctx, screenEl;
 var W = 0, H = 0, dpr = 1;
 var flakes = [], bits = [];
 var caps = new WeakMap(); // card element -> { bins: Float32Array, w }
@@ -35,9 +33,6 @@ function seasonOn() {
 }
 function reduced() {
   return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-function userWants() {
-  try { return localStorage.getItem(STORE_KEY) !== 'off'; } catch (e) { return true; }
 }
 
 function rand(a, b) { return a + Math.random() * (b - a); }
@@ -252,22 +247,15 @@ function frame(now) {
 }
 
 function shouldRun() {
-  return canvas && !screenEl.hidden && !document.hidden && userWants() && !reduced();
+  return canvas && !screenEl.hidden && !document.hidden && !reduced();
 }
 function sync() {
   dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  if (canvas) canvas.style.opacity = userWants() ? '' : '0';
   if (shouldRun()) {
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
   } else if (raf) {
     cancelAnimationFrame(raf); raf = 0;
     ctx.clearRect(0, 0, W, H);
-  }
-  if (btn) {
-    var on = userWants();
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.title = on ? 'Turn off snow' : 'Turn on snow';
-    btn.setAttribute('aria-label', btn.title);
   }
 }
 
@@ -282,14 +270,6 @@ export function initSnow() {
   ctx = canvas.getContext('2d');
   resize();
 
-  btn = document.getElementById('btn-menu-snow');
-  if (btn) {
-    btn.hidden = false;
-    btn.addEventListener('click', function () {
-      try { localStorage.setItem(STORE_KEY, userWants() ? 'off' : 'on'); } catch (e) { /* private mode */ }
-      sync();
-    });
-  }
 
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', function (e) {
