@@ -202,19 +202,21 @@ function draw(cards) {
   ctx.clearRect(0, 0, W, H);
   var rgb = dark ? '255,255,255' : '128,144,186';
 
-  // While the home screen slides, the snow rides along with it, stretches into
-  // streaks with the speed, and fades as the screen leaves.
-  var fade = 1 - smooth01(Math.abs(ox) / (W * 0.7));
-  var streak = Math.max(-140, Math.min(140, vx * 0.045));
+  // While the home screen slides, the snow rides along with it and quietly
+  // fades: the faster the slide, the fainter the snow, so the motion never
+  // turns into a wall of streaks. Trails stay short and thin.
+  var motion = smooth01(Math.abs(vx) / 1400);
+  var fade = (1 - smooth01(Math.abs(ox) / (W * 0.4))) * (1 - 0.8 * motion);
+  var streak = Math.max(-36, Math.min(36, vx * 0.018));
   ctx.fillStyle = ctx.strokeStyle = 'rgb(' + rgb + ')';
   ctx.lineCap = 'round';
   for (var i = 0; i < flakes.length; i++) {
     var f = flakes[i], fx = f.x + ox * (0.85 + f.layer * 0.075);  // far flakes lag a touch
     ctx.globalAlpha = f.a * fade;
+    if (ctx.globalAlpha < 0.01) continue;
     if (Math.abs(streak) > 1.5) {
-      var len = streak * (0.6 + f.layer * 0.3);
-      ctx.globalAlpha = f.a * fade * Math.max(0.35, 1 - Math.abs(len) / 260);
-      ctx.lineWidth = f.r * 2;
+      var len = streak * (0.5 + f.layer * 0.25);
+      ctx.lineWidth = f.r * 1.3;
       ctx.beginPath(); ctx.moveTo(fx - len, f.y); ctx.lineTo(fx, f.y); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.arc(fx, f.y, f.r, 0, Math.PI * 2); ctx.fill();
