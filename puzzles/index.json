@@ -1,6 +1,14 @@
 {
-  "current": "name-rings-a-bell-2026-11-20",
+  "current": "tickled-pink-2026-12-15",
   "puzzles": [
+    {
+      "id": "tickled-pink-2026-12-15",
+      "title": "Tickled Pink",
+      "date": "2026-12-15",
+      "file": "tickled-pink-2026-12-15.json",
+      "thumb": "puzzles/thumbs/tickled-pink-2026-12-15.webp",
+      "school": "cmsru"
+    },
     {
       "id": "name-rings-a-bell-2026-11-20",
       "title": "Name Rings a Bell",
