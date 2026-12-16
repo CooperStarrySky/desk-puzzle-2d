@@ -1808,15 +1808,11 @@ export function onPointerDown(ev) {
   var loc = pieceLocation(id);
   if (loc.kind === 'tray' && loc.locked) return;
 
-  // Block dragging pinned pieces (H2 hint). Slides and films open a peek viewer instead.
+  // Pinned pieces (H2 hint) can't be dragged: a click lifts them to the
+  // middle of the screen for a close look instead.
   if (state.desk && state.desk.hints && state.desk.hints.pinned && state.desk.hints.pinned[id] !== undefined) {
-    var pinnedItem = itemById(id);
-    if (pinnedItem.zone === 'rack' || pinnedItem.zone === 'tubes') {
-      ev.preventDefault();
-      openPinnedPeek(id, pinnedItem);
-    } else {
-      toast('That piece is pinned by a hint.');
-    }
+    ev.preventDefault();
+    openPinnedInspect(id);
     return;
   }
 
@@ -2184,6 +2180,11 @@ export function onKeyDown(ev) {
     return;
   }
   // Peek overlay Esc close.
+  if (ev.key === 'Escape' && inspect) {
+    ev.preventDefault();
+    closePinnedInspect();
+    return;
+  }
   if (ev.key === 'Escape' && peekOverlay && !peekOverlay.hidden) {
     closePinnedPeek();
     return;
@@ -2210,13 +2211,12 @@ export function onKeyDown(ev) {
   var loc = pieceLocation(id);
   if (loc.kind === 'tray' && loc.locked) return;
 
-  // Block piece-action keys for pinned pieces (H2 hint) — mirrors the pointer guard.
-  // Slides and films allow V (and Enter/Space as synonym) to open the peek viewer.
+  // Piece-action keys for pinned pieces (H2 hint) — mirrors the pointer guard:
+  // V (or Enter/Space) lifts the piece up for a close look; nothing moves it.
   if (state.desk && state.desk.hints && state.desk.hints.pinned && state.desk.hints.pinned[id] !== undefined) {
-    if ((item.zone === 'rack' || item.zone === 'tubes') &&
-        (ev.key === 'v' || ev.key === 'V' || ev.key === 'Enter' || ev.key === ' ')) {
+    if (ev.key === 'v' || ev.key === 'V' || ev.key === 'Enter' || ev.key === ' ') {
       ev.preventDefault();
-      openPinnedPeek(id, item);
+      openPinnedInspect(id);
     } else {
       toast('That piece is pinned by a hint.');
     }
@@ -2341,6 +2341,118 @@ var peekOverlay = null; // module-private peek overlay DOM element
  * The piece stays in its tray; no engine state is touched.
  * ════════════════════════════════════════════════════════════════════ */
 
+/* ════════════════════════════════════════════════════════════════════
+ * INSPECT — a click on a hint-pinned piece lifts a copy of it to the middle
+ * of the screen, as large as fits, over a dimmed backdrop. A click anywhere
+ * (or Escape) sends it back down into its tray slot. The real piece never
+ * moves and no engine state is touched.
+ * ════════════════════════════════════════════════════════════════════ */
+
+var inspect = null;   // { id, el, clone, back, k }
+
+function inspectReduced() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+export function openPinnedInspect(id) {
+  if (inspect) return;
+  var el = state.pieceEls && state.pieceEls[id];
+  var item = itemById(id);
+  if (!el || !el.animate || !item) return;
+  var r0 = el.getBoundingClientRect();
+  if (r0.width < 2 || r0.height < 2) return;
+  var vw = window.innerWidth, vh = window.innerHeight;
+
+  var back = document.createElement('div');
+  back.className = 'inspect-backdrop';
+  document.body.appendChild(back);
+  var node, openFrame, homeFrame;
+
+  if (item.zone === 'rack' || item.zone === 'tubes') {
+    // Slides open what the microscope shows; films open the lit film. The
+    // view grows out of the piece and shrinks back into it.
+    var side = Math.round(Math.min(vw * 0.86, vh * 0.78));
+    node = document.createElement('div');
+    node.className = 'inspect-view ' + (item.zone === 'rack' ? 'is-scope' : 'is-film');
+    node.style.width = node.style.height = side + 'px';
+    node.style.left = Math.round((vw - side) / 2) + 'px';
+    node.style.top = Math.round((vh - side) / 2) + 'px';
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', revealText(item));
+    if (item.zone === 'rack') {
+      var cv = document.createElement('canvas');
+      node.appendChild(cv);
+      back.appendChild(node);
+      requestAnimationFrame(function () {
+        renderPeekScopeCanvas(item, cv, node, function () { return !!inspect && inspect.node === node; });
+      });
+    } else {
+      if (item.info && item.info.image) node.style.backgroundImage = 'url("' + item.info.image + '")';
+      else node.textContent = item.label;
+      back.appendChild(node);
+    }
+    openFrame = { translate: '0 0', scale: '1', opacity: 1 };
+    homeFrame = function (r) {
+      return { translate: (r.left + r.width / 2 - vw / 2) + 'px ' + (r.top + r.height / 2 - vh / 2) + 'px',
+               scale: String(Math.max(r.width, r.height) / side), opacity: 0.4 };
+    };
+  } else {
+    // Photos and notes: a copy of the piece itself lifts to the middle.
+    node = el.cloneNode(true);
+    node.removeAttribute('id');
+    node.removeAttribute('tabindex');
+    Array.prototype.forEach.call(node.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+    node.setAttribute('aria-hidden', 'true');
+    node.classList.remove('is-dragging');
+    node.classList.add('inspect-piece');
+    node.style.left = (r0.left + r0.width / 2) + 'px';
+    node.style.top = (r0.top + r0.height / 2) + 'px';
+    node.style.zIndex = '';
+    back.appendChild(node);
+    // Line the copy up exactly over the piece (CSS transforms can shift it a hair).
+    var r1 = node.getBoundingClientRect();
+    node.style.left = (parseFloat(node.style.left) + (r0.left - r1.left)) + 'px';
+    node.style.top = (parseFloat(node.style.top) + (r0.top - r1.top)) + 'px';
+    var homeRect = node.getBoundingClientRect();
+    // As large as fits the screen with a margin, then measure where that lands.
+    var k = Math.min(vw * 0.84 / r0.width, vh * 0.8 / r0.height, 10);
+    node.style.scale = String(k);
+    var r2 = node.getBoundingClientRect();
+    node.style.scale = '';
+    openFrame = { translate: (vw / 2 - (r2.left + r2.width / 2)) + 'px ' + (vh / 2 - (r2.top + r2.height / 2)) + 'px', scale: String(k) };
+    homeFrame = function (r) {
+      return { translate: (r.left + r.width / 2 - (homeRect.left + homeRect.width / 2)) + 'px ' +
+                          (r.top + r.height / 2 - (homeRect.top + homeRect.height / 2)) + 'px', scale: '1' };
+    };
+  }
+
+  el.style.visibility = 'hidden';
+  inspect = { id: id, el: el, node: node, back: back, openFrame: openFrame, homeFrame: homeFrame };
+  back.addEventListener('click', closePinnedInspect);
+
+  var calm = inspectReduced();
+  back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? 120 : 320, easing: 'ease-out', fill: 'both' });
+  node.animate([homeFrame(r0), openFrame],
+    { duration: calm ? 0 : 460, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'forwards' });
+}
+
+export function closePinnedInspect() {
+  if (!inspect) return;
+  var cur = inspect;
+  inspect = null;
+  var done = function () {
+    cur.el.style.visibility = '';
+    if (cur.back.parentNode) cur.back.parentNode.removeChild(cur.back);
+  };
+  if (inspectReduced()) { done(); return; }
+  // The piece may have moved under us (scroll, resize): go back to where it is now.
+  var home = cur.homeFrame(cur.el.getBoundingClientRect());
+  cur.node.getAnimations().forEach(function (a) { a.cancel(); });
+  cur.back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+  var a = cur.node.animate([cur.openFrame, home], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  a.finished.then(done, done);
+}
+
 /** Build (once) and show the peek overlay for a pinned rack or tubes piece. */
 export function openPinnedPeek(id, item) {
   // Lazily create the overlay DOM the first time.
@@ -2431,13 +2543,13 @@ export function openPinnedPeek(id, item) {
 }
 
 /** Draw the scope view for the peek overlay, retrying until the source is ready. */
-export function renderPeekScopeCanvas(item, canvas, scopeWrap) {
-  if (!peekOverlay || peekOverlay.hidden) return; // overlay closed before render
+export function renderPeekScopeCanvas(item, canvas, scopeWrap, isOpen) {
+  if (isOpen ? !isOpen() : (!peekOverlay || peekOverlay.hidden)) return; // viewer closed before render
   var cw = scopeWrap.clientWidth;
   var ch = scopeWrap.clientHeight;
   if (cw < 10 || ch < 10) {
     // Layout not settled yet — retry.
-    setTimeout(function () { renderPeekScopeCanvas(item, canvas, scopeWrap); }, 40);
+    setTimeout(function () { renderPeekScopeCanvas(item, canvas, scopeWrap, isOpen); }, 40);
     return;
   }
   var dpr = window.devicePixelRatio || 1;
@@ -2463,7 +2575,7 @@ export function renderPeekScopeCanvas(item, canvas, scopeWrap) {
     ctx.strokeStyle = tone.busy;
     ctx.lineWidth = 4;
     ctx.stroke();
-    setTimeout(function () { renderPeekScopeCanvas(item, canvas, scopeWrap); }, 150);
+    setTimeout(function () { renderPeekScopeCanvas(item, canvas, scopeWrap, isOpen); }, 150);
     return;
   }
 
