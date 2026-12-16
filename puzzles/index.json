@@ -1,6 +1,22 @@
 {
-  "current": "trick-or-toxin-2026-10-30",
+  "current": "tickled-pink-2026-12-15",
   "puzzles": [
+    {
+      "id": "tickled-pink-2026-12-15",
+      "title": "Tickled Pink",
+      "date": "2026-12-15",
+      "file": "tickled-pink-2026-12-15.json",
+      "thumb": "puzzles/thumbs/tickled-pink-2026-12-15.webp",
+      "school": "cmsru"
+    },
+    {
+      "id": "name-rings-a-bell-2026-11-20",
+      "title": "Name Rings a Bell",
+      "date": "2026-11-20",
+      "file": "name-rings-a-bell-2026-11-20.json",
+      "thumb": "puzzles/thumbs/name-rings-a-bell-2026-11-20.webp",
+      "school": "cmsru"
+    },
     {
       "id": "trick-or-toxin-2026-10-30",
       "title": "Trick or Toxin",

@@ -1,0 +1,275 @@
+{
+  "id": "tickled-pink-2026-12-15",
+  "title": "Tickled Pink",
+  "date": "2026-12-15",
+  "machines": [
+    "lightbox",
+    "scope"
+  ],
+  "groups": [
+    {
+      "id": "g-caused-by-clostridium-species",
+      "name": "Caused by Clostridium species",
+      "tier": 1,
+      "explanation": "These disease processes are all associated with different clostridium species",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: wikimedia commons; Radiopaedia</i>"
+        }
+      ],
+      "credit": {
+        "name": "Willow",
+        "line": "MS2"
+      },
+      "itemIds": [
+        "infant-hypotonia-floppy-baby-syndrome",
+        "gas-gangrene-foot",
+        "risus-sardonicus",
+        "pseudomembranous-colitis"
+      ]
+    },
+    {
+      "id": "g-hiv-opportunistic-infections",
+      "name": "HIV opportunistic infections",
+      "tier": 2,
+      "explanation": "All of these infections are often seen in patients who are severely immunocompromised due to HIV",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: https://drgermophile.wordpress.com/2020/06/30/microbiological-diagnosis-of-pjp-pcr-and-beta-d-glucan/; https://www.healthline.com/health/thrush; https://en.wikipedia.org/wiki/Kaposi%27s_sarcoma#/media/File:Kaposis_Sarcoma_Lesions.jpg; https://www.eurorad.org/case/13461</i>"
+        }
+      ],
+      "credit": {
+        "name": "Jacob"
+      },
+      "itemIds": [
+        "pneumocystis-jirovecii-silver-stain",
+        "oral-candidiasis",
+        "kaposi-sarcoma",
+        "mri-of-cerebral-toxoplasmosis"
+      ]
+    },
+    {
+      "id": "g-things-associated-with-beans",
+      "name": "Things associated with beans",
+      "tier": 3,
+      "explanation": "All of these things have something to do with beans. Whether they have to do with ingesting actual beans or just look like beans.",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: Radiopaedia; https://imagebank.hematology.org/image/3598/monocytes--4; https://webpath.med.utah.edu/RENAHTML/RENAL116.html</i>"
+        }
+      ],
+      "credit": {
+        "name": "Willow",
+        "line": "MS2"
+      },
+      "itemIds": [
+        "glucose-6-phosphate-dehydrogenase-g6pd-deficiency",
+        "coffee-bean-sign-sigmoid-volvulus",
+        "normal-monocyte",
+        "normal-kidney"
+      ]
+    },
+    {
+      "id": "g-things-associated-with-the-color-pink",
+      "name": "Things associated with the color pink",
+      "tier": 4,
+      "explanation": "All of these have something to do with the color pink",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: https://commons.wikimedia.org/wiki/File:Pink_eye.jpg; https://commons.wikimedia.org/wiki/File:Mammogram_showing_breast_cancer.jpg; https://commons.wikimedia.org/wiki/Category:Eosinophils#/media/File:Blood-eosonophil1.jpg</i>"
+        }
+      ],
+      "credit": {
+        "name": "Willow",
+        "line": "MS2"
+      },
+      "itemIds": [
+        "conjunctivitis",
+        "macconkey-agar",
+        "breast-cancer-on-mammogram",
+        "eosinophil"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "infant-hypotonia-floppy-baby-syndrome",
+      "label": "Infant Hypotonia (Floppy Baby Syndrome)",
+      "zone": "photo",
+      "info": {
+        "title": "Infant Hypotonia (Floppy Baby Syndrome)",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/infant-hypotonia-floppy-baby-syndrome-info.webp"
+      },
+      "note": "Infant botulism (caused by C. Botulinum) is the classic diagnosis for an afebrile infant (<1 year old) presenting with constipation, poor feeding, and symmetric descending flaccid paralysis (\"floppy baby\") following exposure to honey or environmental dust/soil."
+    },
+    {
+      "id": "gas-gangrene-foot",
+      "label": "Gas Gangrene (foot)",
+      "zone": "tubes",
+      "info": {
+        "title": "Gas Gangrene (foot)",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/gas-gangrene-foot-info.webp"
+      },
+      "note": "Diffuse soft tissue air involving entire foot and part of the ankle representing extensive deep tissue infection. Gas gangrene is primarily caused by Clostridium perfringens (accounting for roughly 80% to 95% of cases)."
+    },
+    {
+      "id": "risus-sardonicus",
+      "label": "Risus sardonicus",
+      "zone": "corkboard",
+      "info": {
+        "title": "Risus sardonicus",
+        "text": ""
+      },
+      "note": "Risus sardonicus is an abnormal, sustained spasm of the facial muscles that creates a fixed, eerie grin with raised eyebrows. The most common cause is tetanus toxin, formed by the bacterium Clostridium tetani."
+    },
+    {
+      "id": "pseudomembranous-colitis",
+      "label": "Pseudomembranous colitis",
+      "zone": "photo",
+      "info": {
+        "title": "Pseudomembranous colitis",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/pseudomembranous-colitis-info.webp"
+      },
+      "note": "Pseudomembranous colitis is a serious inflammation of the colon marked by yellow-white plaques (pseudomembranes) on the lining, most often caused by an overgrowth of Clostridioides difficile (C. diff) bacteria."
+    },
+    {
+      "id": "pneumocystis-jirovecii-silver-stain",
+      "label": "Pneumocystis jirovecii silver stain",
+      "zone": "rack",
+      "info": {
+        "title": "Pneumocystis jirovecii silver stain",
+        "text": ""
+      },
+      "scope": {
+        "image": "puzzles/tickled-pink-2026-12-15/pneumocystis-jirovecii-silver-stain-scope.webp"
+      }
+    },
+    {
+      "id": "oral-candidiasis",
+      "label": "Oral candidiasis",
+      "zone": "photo",
+      "info": {
+        "title": "Oral candidiasis",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/oral-candidiasis-info.webp"
+      }
+    },
+    {
+      "id": "kaposi-sarcoma",
+      "label": "Kaposi sarcoma",
+      "zone": "photo",
+      "info": {
+        "title": "Kaposi sarcoma",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/kaposi-sarcoma-info.webp"
+      }
+    },
+    {
+      "id": "mri-of-cerebral-toxoplasmosis",
+      "label": "MRI of cerebral toxoplasmosis",
+      "zone": "tubes",
+      "info": {
+        "title": "MRI of cerebral toxoplasmosis",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/mri-of-cerebral-toxoplasmosis-info.webp"
+      }
+    },
+    {
+      "id": "glucose-6-phosphate-dehydrogenase-g6pd-deficiency",
+      "label": "Glucose-6-phosphate dehydrogenase (G6PD) deficiency",
+      "zone": "corkboard",
+      "info": {
+        "title": "Glucose-6-phosphate dehydrogenase (G6PD) deficiency",
+        "text": ""
+      },
+      "note": "People with glucose-6-phosphate dehydrogenase (G6PD) deficiency should strictly avoid fava beans (broad beans) because they can trigger favism, a sudden and potentially severe breakdown of red blood cells called acute hemolytic anemia."
+    },
+    {
+      "id": "coffee-bean-sign-sigmoid-volvulus",
+      "label": "Coffee bean sign (Sigmoid Volvulus)",
+      "zone": "tubes",
+      "info": {
+        "title": "Coffee bean sign (Sigmoid Volvulus)",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/coffee-bean-sign-sigmoid-volvulus-info.webp"
+      },
+      "note": "The coffee bean sign is a radiological finding on an abdominal X-ray or CT scan that typically indicates sigmoid volvulus, a twisting of the sigmoid colon that causes a closed-loop bowel obstruction. It is also known as the \"kidney bean sign\" or \"bent inner tube sign.\""
+    },
+    {
+      "id": "normal-monocyte",
+      "label": "Normal Monocyte",
+      "zone": "rack",
+      "info": {
+        "title": "Normal Monocyte",
+        "text": ""
+      },
+      "scope": {
+        "image": "puzzles/tickled-pink-2026-12-15/normal-monocyte-scope.webp"
+      },
+      "note": "Monocytes are the largest white blood cells in peripheral blood, easily identified by their large, indented \"kidney-bean\" or horseshoe-shaped nuclei."
+    },
+    {
+      "id": "normal-kidney",
+      "label": "Normal Kidney",
+      "zone": "photo",
+      "info": {
+        "title": "Normal Kidney",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/normal-kidney-info.webp"
+      },
+      "note": "Kidney beans are named directly for their strong physical resemblance to a human kidney"
+    },
+    {
+      "id": "conjunctivitis",
+      "label": "Conjunctivitis",
+      "zone": "photo",
+      "info": {
+        "title": "Conjunctivitis",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/conjunctivitis-info.webp"
+      },
+      "note": "Pink eye (medically known as conjunctivitis) is an inflammation of the conjunctiva—the thin, clear membrane that lines the inside of your eyelid and covers the white part of your eye. It makes the whites of the eyes look pink or reddish."
+    },
+    {
+      "id": "macconkey-agar",
+      "label": "MacConkey agar",
+      "zone": "corkboard",
+      "info": {
+        "title": "MacConkey agar",
+        "text": ""
+      },
+      "note": "Lactose fermenters, such as E. Coli and Klebsiella species, produce acid that lowers the pH around their growth, turning neutral red indicator into pink colonies."
+    },
+    {
+      "id": "breast-cancer-on-mammogram",
+      "label": "Breast Cancer on Mammogram",
+      "zone": "tubes",
+      "info": {
+        "title": "Breast Cancer on Mammogram",
+        "text": "",
+        "image": "puzzles/tickled-pink-2026-12-15/breast-cancer-on-mammogram-info.webp"
+      },
+      "note": "Pink and the pink ribbon are the international symbols of breast cancer awareness, representing hope, solidarity, and support for people affected by the disease. Mammograms are used to screen for breast cancer, and this mammogram revealed a concerning mass."
+    },
+    {
+      "id": "eosinophil",
+      "label": "Eosinophil",
+      "zone": "rack",
+      "info": {
+        "title": "Eosinophil",
+        "text": ""
+      },
+      "scope": {
+        "image": "puzzles/tickled-pink-2026-12-15/eosinophil-scope.webp"
+      },
+      "note": "On histological examination (typically H&E staining), eosinophils are granulocytic white blood cells characterized by bright pink cytoplasmic granules and a bilobed nucleus."
+    }
+  ]
+}

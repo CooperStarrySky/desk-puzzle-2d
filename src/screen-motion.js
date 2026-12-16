@@ -1,14 +1,14 @@
 /* Menu <-> desk transition: one sideways slide.
- * Going in (Play): the whole home screen slides off to the right and the desk
- * slides in behind it from the left, then the pieces settle one after another.
- * Going back (Home): the reverse, the home screen slides left back into place.
+ * Going in (Play): the whole home screen slides off to the left and the desk
+ * slides in behind it from the right, then the pieces settle one after another.
+ * Going back (Home): the reverse, the home screen slides right back into place.
  * The home screen's snow (src/snow.js) follows the home screen and streaks.
- * Flip SIDE to -1 to send the home screen left instead.
+ * Flip SIDE to 1 to send the home screen right instead.
  * Uses the individual `translate` / `scale` properties so it never fights the
  * `transform` that places every piece. Reduced motion: a short crossfade.
  * Imports: nothing. */
 
-var SIDE = 1;                               // home screen leaves to the right
+var SIDE = -1;                              // home screen leaves to the left (desk comes in from the right)
 var SLIDE = 'cubic-bezier(.65,0,.35,1)';   // ease in and out, like a page being pushed
 var DUR = 720;
 var IN = 'cubic-bezier(.16,1,.3,1)';
