@@ -18,6 +18,7 @@ import { loadTextures } from './textures.js';
 
 import { bindStatsUi } from './stats.js';
 import { initRemoteStats } from './stats-remote.js';
+import { initSnow } from './snow.js';
 
 import {
   syncHeader, syncMachines,
@@ -158,6 +159,8 @@ async function init() {
   bindStatsUi();
   // Class stats: send first finishes of new puzzles, retry the outbox.
   initRemoteStats();
+  // Seasonal snow on the home screen.
+  initSnow();
 
   // Results.
   els.btnShare.addEventListener('click', onShare);
