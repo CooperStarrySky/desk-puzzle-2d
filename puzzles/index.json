@@ -1,6 +1,14 @@
 {
-  "current": "tickled-pink-2026-12-15",
+  "current": "holiday-cheer-or-infectious-fear-2026-12-17",
   "puzzles": [
+    {
+      "id": "holiday-cheer-or-infectious-fear-2026-12-17",
+      "title": "Holiday Cheer or Infectious Fear",
+      "date": "2026-12-17",
+      "file": "holiday-cheer-or-infectious-fear-2026-12-17.json",
+      "thumb": "puzzles/thumbs/holiday-cheer-or-infectious-fear-2026-12-17.webp",
+      "school": "cmsru"
+    },
     {
       "id": "tickled-pink-2026-12-15",
       "title": "Tickled Pink",

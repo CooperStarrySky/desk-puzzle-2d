@@ -1,0 +1,280 @@
+{
+  "id": "holiday-cheer-or-infectious-fear-2026-12-17",
+  "title": "Holiday Cheer or Infectious Fear",
+  "date": "2026-12-17",
+  "machines": [
+    "scope",
+    "lightbox"
+  ],
+  "groups": [
+    {
+      "id": "g-parasites-that-penetrate-intact-skin",
+      "name": "Parasites that penetrate intact skin",
+      "tier": 1,
+      "explanation": "All four parasites can infect humans by actively penetrating intact skin during their infective larval stage",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: https://www.sciencedirect.com/topics/biochemistry-genetics-and-molecular-biology/strongyloides; https://nemaplex.ucdavis.edu/taxadata/G960s3.aspx; https://parasite.org.au/para-site/schistosoma/schistosoma-mansoni.html</i>"
+        }
+      ],
+      "credit": {
+        "name": "Liz",
+        "line": "MS2"
+      },
+      "itemIds": [
+        "strongyloides",
+        "ancylostoma-duodenale",
+        "new-world-hookworm",
+        "schistosoma-spp"
+      ]
+    },
+    {
+      "id": "g-holiday-dinner-food-poisoning",
+      "name": "Holiday dinner food poisoning",
+      "tier": 2,
+      "explanation": "Each organism causes food poisoning from a classic holiday-table food: leftover turkey, eggnog, custard pie, and the cheese board",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: https://tastesbetterfromscratch.com/homemade-eggnog/; https://en.wikipedia.org/wiki/Staphylococcus_aureus#/media/File:Staphylococcus_aureus_Gram.jpg; https://www.wellhealthlifestyle.com/how-to-make-a-charcuterie-board/</i>"
+        }
+      ],
+      "credit": {
+        "name": "Thirth Patel",
+        "line": "M2"
+      },
+      "itemIds": [
+        "clostridium-perfringens",
+        "salmonella",
+        "staph-aureus",
+        "listeria-monocytogenes"
+      ]
+    },
+    {
+      "id": "g-associated-with-the-color-green",
+      "name": "Associated with the color green",
+      "tier": 3,
+      "explanation": "All of these things are associated with the color green",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: Research Gate; https://www.acep.org/siteassets/sites/sonoguide/media/article-images/gallbladder_new_800x495.jpg; https://www.researchgate.net/figure/Apple-green-birefringence-of-Congo-red-stained-amyloid-arrow-observed-under-polarized_fig1_343719878</i>"
+        }
+      ],
+      "credit": {
+        "name": "Willow",
+        "line": "MS2"
+      },
+      "itemIds": [
+        "e-coli-on-emb-agar",
+        "gallbladder-ultrasound",
+        "pseudomonas-aeruginosa",
+        "apple-green-birefrigence"
+      ]
+    },
+    {
+      "id": "g-holiday-themed-medical-terms",
+      "name": "Holiday-themed medical terms",
+      "tier": 4,
+      "explanation": "Each clue represents a medical condition or clinical finding with a festive name... holiday heart syndrome, christmas tree rash, christmas disease, and snowman sign",
+      "article": [
+        {
+          "type": "text",
+          "text": "<i>Images: https://hellopediatrics.com/understanding-skin-conditions-pityriasis-rosea-vs-tinea-versicolor/; https://radiopaedia.org/articles/snowman-sign-total-anomalous-pulmonary-venous-return-1</i>"
+        }
+      ],
+      "credit": {
+        "name": "Liz",
+        "line": "MS2"
+      },
+      "itemIds": [
+        "pityriasis-rosea",
+        "holiday-heart-syndrome",
+        "supracardiac-tapvr",
+        "factor-ix-deficiency"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "strongyloides",
+      "label": "Strongyloides",
+      "zone": "rack",
+      "info": {
+        "title": "Strongyloides",
+        "text": ""
+      },
+      "scope": {
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/strongyloides-scope.webp"
+      },
+      "note": "Infective filariform larvae penetrate intact skin upon contact with contaminated soil, commonly through bare feet"
+    },
+    {
+      "id": "ancylostoma-duodenale",
+      "label": "Ancylostoma duodenale",
+      "zone": "photo",
+      "info": {
+        "title": "Ancylostoma duodenale",
+        "text": "",
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/ancylostoma-duodenale-info.webp"
+      },
+      "note": "Identified by its two pairs of buccal teeth. Infective filariform larvae penetrate the skin through direct contact with contaminated soil"
+    },
+    {
+      "id": "new-world-hookworm",
+      "label": "New World Hookworm",
+      "zone": "corkboard",
+      "info": {
+        "title": "New World Hookworm",
+        "text": ""
+      },
+      "note": "Also known as Necator americanus, its infective filariform larvae penetrate exposed skin upon contact with contaminated soil"
+    },
+    {
+      "id": "schistosoma-spp",
+      "label": "Schistosoma spp.",
+      "zone": "rack",
+      "info": {
+        "title": "Schistosoma spp.",
+        "text": ""
+      },
+      "scope": {
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/schistosoma-spp-scope.webp"
+      },
+      "note": "Identified by its characteristic spined eggs. Free-swimming cercariae released from freshwater snails penetrate exposed skin"
+    },
+    {
+      "id": "clostridium-perfringens",
+      "label": "Clostridium perfringens",
+      "zone": "folder",
+      "info": {
+        "title": "Clostridium perfringens",
+        "text": ""
+      },
+      "note": "Classically linked to reheated meat dishes, like the leftover holiday turkey"
+    },
+    {
+      "id": "salmonella",
+      "label": "Salmonella",
+      "zone": "photo",
+      "info": {
+        "title": "Salmonella",
+        "text": "",
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/salmonella-info.webp"
+      },
+      "note": "Causes bloody diarrhea and is transmitted from raw chicken or eggs, like homemade eggnog"
+    },
+    {
+      "id": "staph-aureus",
+      "label": "Staph aureus",
+      "zone": "rack",
+      "info": {
+        "title": "Staph aureus",
+        "text": ""
+      },
+      "scope": {
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/staph-aureus-scope.webp"
+      },
+      "note": "Its preformed enterotoxins cause rapid-onset food poisoning from meats and cream-based foods like mayonnaise and custard (pumpkin pie)"
+    },
+    {
+      "id": "listeria-monocytogenes",
+      "label": "Listeria monocytogenes",
+      "zone": "photo",
+      "info": {
+        "title": "Listeria monocytogenes",
+        "text": "",
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/listeria-monocytogenes-info.webp"
+      },
+      "note": "Commonly contaminates unpasteurized dairy (milk, cheese) and cold deli meats, the whole charcuterie board"
+    },
+    {
+      "id": "e-coli-on-emb-agar",
+      "label": "E. Coli on EMB agar",
+      "zone": "photo",
+      "info": {
+        "title": "E. Coli on EMB agar",
+        "text": "",
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/e-coli-on-emb-agar-info.webp"
+      },
+      "note": "Escherichia coli produces a metallic green sheen when grown on Eosin Methylene Blue (EMB) agar"
+    },
+    {
+      "id": "gallbladder-ultrasound",
+      "label": "Gallbladder Ultrasound",
+      "zone": "photo",
+      "info": {
+        "title": "Gallbladder Ultrasound",
+        "text": "",
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/gallbladder-ultrasound-info.webp"
+      },
+      "note": "This is an ultrasound of a gallbladders. Gallbladders appear green on gross pathology because they are filled with bile."
+    },
+    {
+      "id": "pseudomonas-aeruginosa",
+      "label": "Pseudomonas aeruginosa",
+      "zone": "corkboard",
+      "info": {
+        "title": "Pseudomonas aeruginosa",
+        "text": ""
+      },
+      "note": "Pseudomonas aeruginosa produces a signature green or blue-green color primarily through two pigments: pyocyanin (blue-green) and pyoverdine (yellow-green, fluorescent)"
+    },
+    {
+      "id": "apple-green-birefrigence",
+      "label": "Apple-green birefrigence",
+      "zone": "rack",
+      "info": {
+        "title": "Apple-green birefrigence",
+        "text": ""
+      },
+      "scope": {
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/apple-green-birefrigence-scope.webp"
+      },
+      "note": "Apple-green birefringence under polarization microscopy is the classic diagnostic hallmark of amyloid bound to Congo red dye"
+    },
+    {
+      "id": "pityriasis-rosea",
+      "label": "Pityriasis Rosea",
+      "zone": "photo",
+      "info": {
+        "title": "Pityriasis Rosea",
+        "text": "",
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/pityriasis-rosea-info.webp"
+      },
+      "note": "This image shows the characteristic \"Christmas Tree rash\" of Pityriasis Rosea"
+    },
+    {
+      "id": "holiday-heart-syndrome",
+      "label": "Holiday Heart Syndrome",
+      "zone": "corkboard",
+      "info": {
+        "title": "Holiday Heart Syndrome",
+        "text": ""
+      },
+      "note": "The term \"Holiday Heart Syndrome\" is used to describe the manifestation of cardiac arrhythmias following a period of binge drinking, often observed during weekends and holidays"
+    },
+    {
+      "id": "supracardiac-tapvr",
+      "label": "Supracardiac TAPVR",
+      "zone": "tubes",
+      "info": {
+        "title": "Supracardiac TAPVR",
+        "text": "",
+        "image": "puzzles/holiday-cheer-or-infectious-fear-2026-12-17/supracardiac-tapvr-info.webp"
+      },
+      "note": "The \"snowman sign\" is a characteristic chest X-ray finding in supracardiac TAPVR, where dilated mediastinal veins and an enlarged cardiac silhouette resemble a snowman"
+    },
+    {
+      "id": "factor-ix-deficiency",
+      "label": "Factor IX Deficiency",
+      "zone": "corkboard",
+      "info": {
+        "title": "Factor IX Deficiency",
+        "text": ""
+      },
+      "note": "Christmas disease(also known as hemophilia B) is an X-linked recessive bleeding disorder caused by factor IX deficiency. It was named after Stephen Christmas, the first patient described with the disorder in 1952"
+    }
+  ]
+}
