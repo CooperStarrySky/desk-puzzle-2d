@@ -50,7 +50,7 @@ function drawChart(list, s, mine) {
   });
 }
 
-/** "Players rated it Hard · 58% solved" + a small distribution, or a wait note. */
+/** "Players rated it Tough · avg 2.5 of 4 · 2 ratings" + a small distribution, or a wait note. */
 function drawRated(box, s) {
   box.innerHTML = '';
   if (!s || !s.ratingEnough) {
@@ -59,7 +59,7 @@ function drawRated(box, s) {
   }
   var line = el('p', 'results-rated-line');
   line.appendChild(el('strong', '', 'Players rated it ' + s.ratingLabel));
-  if (s.enough) line.appendChild(document.createTextNode(' · ' + s.solvedPct + '% solved'));
+  line.appendChild(document.createTextNode(' · avg ' + s.ratingMean.toFixed(1) + ' of 4 · ' + plural(s.ratingN, 'rating')));
   box.appendChild(line);
   var dist = el('ol', 'rate-dist rate-grid'); // same columns as the rating buttons below it
   dist.setAttribute('aria-label', 'Difficulty ratings');
@@ -102,9 +102,10 @@ function drawRating(puzzleId, s) {
       skip.onclick = function () { skipRating(puzzleId); drawRating(puzzleId, s); };
     }
   }
-  // The summary waits until this browser has voted or skipped, so it can't sway the vote.
-  var reveal = !canVote || !!mine;
-  rated.hidden = !reveal || (!canVote && !(s && s.ratingEnough));
+  // Everyone's ratings always show once the totals load (Thirth, 2026-12-17:
+  // they used to wait for a vote or Skip, so most players never saw them).
+  // Without a vote to give, only show them when someone has rated.
+  rated.hidden = s === undefined || (!canVote && !(s && s.ratingEnough));
   if (!rated.hidden) drawRated(rated, s);
   var wrap = $('results-rating');
   if (wrap) wrap.hidden = row.hidden && rated.hidden;

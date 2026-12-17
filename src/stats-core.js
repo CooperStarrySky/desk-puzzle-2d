@@ -341,6 +341,7 @@ export function classSummary(row) {
     ratingHist: rh,
     ratingEnough: rn >= CLASS_MIN,
     ratingLabel: rn ? RATING_LABELS[Math.min(3, Math.max(0, Math.round(mean) - 1))] : '',
+    ratingMean: mean, // 1 (Easy) .. 4 (Brutal); 0 when nobody has rated
   };
 }
 
